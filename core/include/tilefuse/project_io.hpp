@@ -1,9 +1,9 @@
 #pragma once
-#include "panorama/types.hpp"
+#include "tilefuse/types.hpp"
 #include <string>
 #include <string_view>
 
-namespace pf {
+namespace tf {
 
 struct ProjectIoResult {
     bool success{false};
@@ -15,4 +15,4 @@ struct ProjectIoResult {
 std::string serializeProject(const PanoramaProject& project);
 ProjectIoResult deserializeProject(std::string_view json);
 
-} // namespace pf
+} // namespace tf

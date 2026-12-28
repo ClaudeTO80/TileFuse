@@ -1,8 +1,8 @@
 // Render tests. CHECK is always evaluated, independently of NDEBUG.
-#include "panorama/png_file_sink.hpp"
-#include "panorama/render_job.hpp"
-#include "panorama/renderer.hpp"
-#include "panorama/tile_renderer.hpp"
+#include "tilefuse/png_file_sink.hpp"
+#include "tilefuse/render_job.hpp"
+#include "tilefuse/renderer.hpp"
+#include "tilefuse/tile_renderer.hpp"
 #include "test_support.hpp"
 #include <opencv2/imgcodecs.hpp>
 #include <algorithm>
@@ -11,8 +11,8 @@
 #include <string>
 
 namespace fs = std::filesystem;
-using namespace pf;
-using namespace pf::testsupport;
+using namespace tf;
+using namespace tf::testsupport;
 
 namespace {
 int g_failures = 0;
@@ -192,7 +192,7 @@ void testRenderJobCancelAndProgress() {
 } // namespace
 
 int main() {
-    g_dir = fs::temp_directory_path() / "pf_render_tests";
+    g_dir = fs::temp_directory_path() / "tf_render_tests";
     std::error_code ec;
     fs::remove_all(g_dir, ec);
     fs::create_directories(g_dir);
@@ -209,6 +209,6 @@ int main() {
 
     fs::remove_all(g_dir, ec);
     if (g_failures) { std::cerr << g_failures << " check(s) failed\n"; return 1; }
-    std::cout << "PanoramaRender tests passed\n";
+    std::cout << "TileFuse render tests passed\n";
     return 0;
 }

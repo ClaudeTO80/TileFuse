@@ -1,9 +1,9 @@
 #pragma once
-#include "panorama/types.hpp"
+#include "tilefuse/types.hpp"
 #include <opencv2/core.hpp>
 #include <string>
 #include <vector>
-namespace pf {
+namespace tf {
 struct RegistrationOptions {
     int maxFeatures{5000};
     float ratioThreshold{0.75f};

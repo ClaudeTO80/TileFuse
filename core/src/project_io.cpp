@@ -1,5 +1,5 @@
-#include "panorama/project_io.hpp"
-#include "panorama/geometry.hpp"
+#include "tilefuse/project_io.hpp"
+#include "tilefuse/geometry.hpp"
 #include <cctype>
 #include <cmath>
 #include <iomanip>
@@ -10,7 +10,7 @@
 #include <map>
 #include <limits>
 
-namespace pf { namespace {
+namespace tf { namespace {
 struct Json {
     using Array=std::vector<Json>; using Object=std::map<std::string,Json>;
     std::variant<std::nullptr_t,bool,double,std::string,Array,Object> value;
@@ -124,4 +124,4 @@ ProjectIoResult deserializeProject(std::string_view text){ProjectIoResult r;try{
     r.success=true;r.diagnostic="Project loaded";
   }catch(const std::exception&e){r.diagnostic=e.what();}return r;
 }
-} // namespace pf
+} // namespace tf

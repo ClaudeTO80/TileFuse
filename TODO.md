@@ -1,4 +1,4 @@
-# TileFuse (Panorama Forge) — Technical TODO
+# TileFuse (TileFuse) — Technical TODO
 
 **Baseline:** `0.6.0` (increment in progress)
 **Updated:** 28 December 2026
@@ -26,7 +26,7 @@
 ### Verified in this increment
 
 - [x] CMake configuration of the core; builds with GCC 13.3 and Clang 18, Debug and Release, without OpenCV or NDK.
-- [x] Core test suite (`panorama_core_tests`) uses an always-on `CHECK` macro. Before this change, `assert` was disabled by `NDEBUG` in Release, so the suite passed without checking anything. A deliberately wrong expectation now fails in Release.
+- [x] Core test suite (`tilefuse_core_tests`) uses an always-on `CHECK` macro. Before this change, `assert` was disabled by `NDEBUG` in Release, so the suite passed without checking anything. A deliberately wrong expectation now fails in Release.
 - [x] Tile planner tests: coverage, bounds and overlap, exhaustive on small canvases.
 - [x] JSON round-trip and rejection of unsupported schema versions.
 - [x] Vision and render modules compile against OpenCV 4.6.0 (GCC 13.3 and Clang 18).
@@ -59,7 +59,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 
 ## P0.2 CMake and dependencies
 
-- [x] Separate options for core, tests, vision, renderer, JNI and the Android app. (Root options `PF_BUILD_TESTS`, `PF_BUILD_VISION`, `PF_BUILD_RENDER`; the JNI build is a separate CMake project.)
+- [x] Separate options for core, tests, vision, renderer, JNI and the Android app. (Root options `TF_BUILD_TESTS`, `TF_BUILD_VISION`, `TF_BUILD_RENDER`; the JNI build is a separate CMake project.)
 - [x] The core alone does not require OpenCV or the NDK. (Verified by building the core alone.)
 - [x] `find_package(OpenCV)` is centralised and requests only the components used. (Root: `core imgproc` plus `features2d calib3d` for vision and `imgcodecs` for render. The Android project requests `core imgproc imgcodecs`.)
 - [ ] Use target properties everywhere, with no global dependencies. (Partly: the render module links per target, but still uses `${OpenCV_LIBS}` and `${OpenCV_INCLUDE_DIRS}`; OpenCV imported targets such as `opencv_core` would be cleaner.)
@@ -93,7 +93,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 
 - [x] Define the `TileRenderer` API with project, sources, options and sink. (`TileRenderer::render(project, sink, options)`.)
 - [x] Reuse exactly the geometric rules of the full-frame renderer. (Shared helpers in `render/src/render_common.hpp`.)
-- [x] Define `Tile`, `TileRect`, `ProcessingRect` and `halo` with explicit coordinates. (`core/include/panorama/tile_plan.hpp`.)
+- [x] Define `Tile`, `TileRect`, `ProcessingRect` and `halo` with explicit coordinates. (`core/include/tilefuse/tile_plan.hpp`.)
 - [x] Separate the output rectangle from the expanded processing rectangle. (Verified by the tile planner tests and by equivalence tests with halo 0 and 3.)
 - [x] Handle partial tiles on the right and bottom edges. (Canvas sizes 2501×1801 etc. in the tile planner tests; the render scenario uses non-divisible tile sizes.)
 - [ ] Configure tile size and a per-tile memory budget. (Tile size is configurable; a per-tile budget is not.)
@@ -128,7 +128,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 
 ## P1.4 OutputSink and progressive writer
 
-- [x] Define `OutputSink` with `begin`, `writeRows`, `finish` and `abort`. (`render/include/panorama/output_sink.hpp`.)
+- [x] Define `OutputSink` with `begin`, `writeRows`, `finish` and `abort`. (`render/include/tilefuse/output_sink.hpp`.)
 - [x] Enforce row order. (Rows are appended top to bottom; overflowing or incomplete output is rejected by `PngFileSink`, checked by `testPngSinkRejectsIncompleteOrOverflowingRows`.)
 - [x] Implement a progressive PNG writer without a full-canvas buffer. (`PngFileSink`, libpng, one row at a time.)
 - [ ] Implement a progressive JPEG writer or identify a scanline-capable encoder.
@@ -146,7 +146,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 
 - [x] Define a stable order of operations, independent of scheduling. (Single-threaded, band by band; layers sorted by z-order.)
 - [x] Verify that tile sizes do not change the result beyond the declared tolerance. (Tile sizes 7, 64, 100, 1024 with halo 0 and 3: maximum difference 0 LSB; the test accepts 1 LSB.)
-- [x] Measure RSS and peak RAM in a reproducible scenario. (`panorama_tiled_bench`: 953 MB full-frame vs 217 MB tiled for 12 MP.)
+- [x] Measure RSS and peak RAM in a reproducible scenario. (`tilefuse_tiled_bench`: 953 MB full-frame vs 217 MB tiled for 12 MP.)
 - [ ] Record tile size, images, resolutions, times, throughput and peak RAM in a log. (The benchmark prints time and peak RSS; no log, no throughput.)
 - [ ] Benchmark outputs of tens and hundreds of megapixels. (Only 12 MP has been measured.)
 - [ ] Test several large images, wide overlaps and layers outside the canvas. (Four 2000×1500 layers on a 12 MP canvas; wide overlaps and off-canvas layers are only partly covered.)
@@ -177,7 +177,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 - [ ] Pin AGP, Gradle wrapper, JDK, compileSdk, minSdk and NDK. (compileSdk 35 and minSdk 26 are set; the rest is not pinned.)
 - [x] Configure the ABI: `arm64-v8a` (`ndk.abiFilters`). `x86_64` for emulators is not yet configured.
 - [ ] Verify native library packaging and transitive dependencies.
-- [ ] Integrate OpenCV Android without local paths. (`-Ppf.openCvDir=...` wiring exists; not verified with the OpenCV Android SDK.)
+- [ ] Integrate OpenCV Android without local paths. (`-Ptilefuse.openCvDir=...` wiring exists; not verified with the OpenCV Android SDK.)
 - [ ] Verify OpenCV and encoder licences and redistribution. (libpng is required for Android and is not provided by the NDK; this must be supplied by the build environment.)
 - [ ] Configure debug symbols and native crash diagnostics.
 - [ ] Verify APK/AAB and installation.
@@ -458,7 +458,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 - [x] JSON round-trip and schema rejection tests. (`core_tests`.)
 - [ ] Schema migration tests. (There are no migrations yet.)
 - [x] Undo/redo tests. (`core_tests`, `ProjectHistory`.)
-- [x] Tile planner and TileRenderer tests. (`core_tests`, `panorama_render_tests`.)
+- [x] Tile planner and TileRenderer tests. (`core_tests`, `tilefuse_render_tests`.)
 - [x] Writer tests for incomplete and overflowing output. (`testPngSinkRejectsIncompleteOrOverflowingRows`.)
 - [ ] Corrupt input file tests. (Missing files are tested; corrupt or truncated images are not.)
 - [ ] Vision tests with good, weak and absent matches. (Not in the suite; see P4.2.)
@@ -470,7 +470,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 ## P6.3 Benchmarks
 
 - [ ] Measure import, preview, feature detection, matching, optimisation, blending and export. (Only render and export are measured.)
-- [x] Measure peak CPU RAM. (`panorama_tiled_bench`, 12 MP.)
+- [x] Measure peak CPU RAM. (`tilefuse_tiled_bench`, 12 MP.)
 - [ ] Measure GPU memory if a GPU path is used. (No GPU path.)
 - [ ] Benchmarks by number of images, resolution, overlap and tile size.
 - [ ] Define low, mid and high-end reference Android devices.

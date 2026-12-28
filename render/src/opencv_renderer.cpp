@@ -1,5 +1,5 @@
-#include "panorama/renderer.hpp"
-#include "panorama/geometry.hpp"
+#include "tilefuse/renderer.hpp"
+#include "tilefuse/geometry.hpp"
 #include "render_common.hpp"
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <limits>
 
-namespace pf {
+namespace tf {
 using namespace detail;
 
 double OpenCvRenderer::previewScale(int width, int height, int maxDimension) {
@@ -78,4 +78,4 @@ RenderResult OpenCvRenderer::render(const PanoramaProject& project, const Render
     result.diagnostic=options.quality==RenderQuality::Preview ? "Preview rendered at adaptive resolution" : "Full-resolution render completed";
     return result;
 }
-} // namespace pf
+} // namespace tf

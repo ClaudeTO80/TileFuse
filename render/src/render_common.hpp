@@ -1,15 +1,15 @@
 // Internal helpers shared by the full-frame and tiled renderers.
 // Keeping one definition guarantees both paths apply identical geometry and colour rules.
 #pragma once
-#include "panorama/geometry.hpp"
-#include "panorama/types.hpp"
+#include "tilefuse/geometry.hpp"
+#include "tilefuse/types.hpp"
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
 #include <algorithm>
 #include <cmath>
 #include <vector>
 
-namespace pf::detail {
+namespace tf::detail {
 
 // Converts a decoded image to 4-channel BGRA. Returns an empty Mat for unsupported channel counts.
 inline cv::Mat toBgra(const cv::Mat& src) {
@@ -82,4 +82,4 @@ inline cv::Mat unpremultiplyToBgra8(const cv::Mat& accum) {
     return out;
 }
 
-} // namespace pf::detail
+} // namespace tf::detail

@@ -52,10 +52,10 @@ public class JniBridgeTest {
     }
 
     public static void main(String[] args) throws Exception {
-        dir = Files.createTempDirectory("pf_jni_test").toFile();
+        dir = Files.createTempDirectory("tf_jni_test").toFile();
         dir.deleteOnExit();
 
-        check("Panorama Forge native core 0.6.0".equals(native_.nativeVersion()), "nativeVersion reports 0.6.0");
+        check("TileFuse native core 0.6.0".equals(native_.nativeVersion()), "nativeVersion reports 0.6.0");
 
         File a = writePng("a.png", 200, 150, 1);
         File b = writePng("b.png", 200, 150, 2);

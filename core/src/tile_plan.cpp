@@ -1,8 +1,8 @@
-#include "panorama/tile_plan.hpp"
+#include "tilefuse/tile_plan.hpp"
 #include <algorithm>
 #include <stdexcept>
 #include <cstdint>
-namespace pf {
+namespace tf {
 TilePlan makeTilePlan(int width,int height,int tileSize,int overlap) {
     if(width<=0||height<=0) throw std::invalid_argument("Canvas dimensions must be positive");
     if(tileSize<=0) throw std::invalid_argument("Tile size must be positive");
@@ -19,4 +19,4 @@ TilePlan makeTilePlan(int width,int height,int tileSize,int overlap) {
     }
     return p;
 }
-} // namespace pf
+} // namespace tf

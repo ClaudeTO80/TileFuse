@@ -1,12 +1,12 @@
 #pragma once
-#include "panorama/output_sink.hpp"
+#include "tilefuse/output_sink.hpp"
 #include <cstdio>
 #include <string>
 
 struct png_struct_def;
 struct png_info_def;
 
-namespace pf {
+namespace tf {
 
 // Writes an 8-bit RGBA PNG one row at a time through libpng.
 // Data goes to "<path>.partial" and is renamed to <path> only in finish(),
@@ -39,4 +39,4 @@ private:
     std::string error_;
 };
 
-} // namespace pf
+} // namespace tf

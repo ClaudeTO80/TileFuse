@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace pf {
+namespace tf {
 
 struct Vec2 { double x{0.0}; double y{0.0}; };
 struct Size2i { int width{0}; int height{0}; };
@@ -59,4 +59,4 @@ struct PanoramaProject {
 
 struct CanvasBounds { double minX{0}; double minY{0}; double maxX{0}; double maxY{0}; };
 
-} // namespace pf
+} // namespace tf

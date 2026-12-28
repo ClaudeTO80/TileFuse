@@ -1,6 +1,6 @@
 # Android native integration
 
-The Android app loads one native library, `panorama_jni`, built from `android/app/src/main/cpp`.
+The Android app loads one native library, `tilefuse_jni`, built from `android/app/src/main/cpp`.
 It links the portable core, the full-frame and tiled OpenCV renderers, and the PNG sink.
 
 ## Kotlin entry points
@@ -10,7 +10,7 @@ It links the portable core, the full-frame and tiled OpenCV renderers, and the P
 
 | Function | Purpose |
 |---|---|
-| `nativeVersion()` | Native core version string (`Panorama Forge native core 0.6.0`). |
+| `nativeVersion()` | Native core version string (`TileFuse native core 0.6.0`). |
 | `nativeValidateProjectJson(json)` | Validates a schema-1 project. Returns false on any error. |
 | `nativeCreateRenderJob()` | Returns a job handle, or 0 if creation failed. |
 | `nativeRunTiledPng(job, json, outputPath, tileSize)` | **Blocking.** Renders to a PNG. Call from a background dispatcher only. |
@@ -43,12 +43,12 @@ The output file appears only when the PNG is complete (the sink writes `<name>.p
 ```bash
 cd android
 # The Gradle wrapper is not committed yet (see TODO, P2.1). Use Android Studio or a pinned Gradle.
-gradle :app:assembleDebug -Ppf.openCvDir=/path/to/OpenCV-android-sdk/sdk/native/jni
+gradle :app:assembleDebug -Ptilefuse.openCvDir=/path/to/OpenCV-android-sdk/sdk/native/jni
 ```
 
 Requirements that the build environment must supply:
 
-- OpenCV for Android, with `OpenCVConfig.cmake` reachable through `pf.openCvDir`.
+- OpenCV for Android, with `OpenCVConfig.cmake` reachable through `tilefuse.openCvDir`.
 - libpng for Android, discoverable by `find_package(PNG)`. The NDK does not provide libpng.
 - An NDK version and JDK pinned by the build environment (not yet pinned in this repository).
 

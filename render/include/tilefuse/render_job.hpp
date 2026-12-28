@@ -1,12 +1,12 @@
 #pragma once
-#include "panorama/tile_renderer.hpp"
-#include "panorama/types.hpp"
+#include "tilefuse/tile_renderer.hpp"
+#include "tilefuse/types.hpp"
 #include <atomic>
 #include <mutex>
 #include <string>
 #include <utility>
 
-namespace pf {
+namespace tf {
 
 // One tiled export. Cancellation and progress may be read or set from any thread while
 // runTiledPng() is executing on another. A job object may be used for a single run.
@@ -42,4 +42,4 @@ private:
     std::string diagnostic_;
 };
 
-} // namespace pf
+} // namespace tf

@@ -1,6 +1,6 @@
-#include "panorama/tile_renderer.hpp"
-#include "panorama/geometry.hpp"
-#include "panorama/tile_plan.hpp"
+#include "tilefuse/tile_renderer.hpp"
+#include "tilefuse/geometry.hpp"
+#include "tilefuse/tile_plan.hpp"
 #include "render_common.hpp"
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
@@ -10,7 +10,7 @@
 #include <map>
 #include <stdexcept>
 
-namespace pf {
+namespace tf {
 using namespace detail;
 namespace {
 
@@ -243,4 +243,4 @@ TiledRenderResult TileRenderer::render(const PanoramaProject& project, OutputSin
     }
 }
 
-} // namespace pf
+} // namespace tf

@@ -1,4 +1,4 @@
-# Panorama Forge 0.5.0
+# TileFuse 0.5.0
 
 ## Changes
 - Android JNI now links `geometry`, project model, JSON project I/O, and tile planning from the portable C++17 core.

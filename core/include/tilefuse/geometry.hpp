@@ -1,8 +1,8 @@
 #pragma once
-#include "panorama/types.hpp"
+#include "tilefuse/types.hpp"
 #include <optional>
 
-namespace pf {
+namespace tf {
 Vec2 transformPoint(const Matrix3& m, Vec2 p);
 Matrix3 multiply(const Matrix3& a, const Matrix3& b);
 bool isValidCrop(const CropRegion& crop);

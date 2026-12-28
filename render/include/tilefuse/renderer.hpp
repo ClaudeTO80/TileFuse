@@ -1,11 +1,11 @@
 #pragma once
-#include "panorama/types.hpp"
+#include "tilefuse/types.hpp"
 #include <opencv2/core.hpp>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace pf {
+namespace tf {
 enum class RenderQuality { Preview, Final };
 struct RenderOptions {
     RenderQuality quality{RenderQuality::Preview};
@@ -25,4 +25,4 @@ public:
     RenderResult render(const PanoramaProject& project, const RenderOptions& options = {}) const;
     static double previewScale(int canvasWidth, int canvasHeight, int maxDimension);
 };
-} // namespace pf
+} // namespace tf

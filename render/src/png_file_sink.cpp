@@ -1,4 +1,4 @@
-#include "panorama/png_file_sink.hpp"
+#include "tilefuse/png_file_sink.hpp"
 #include <png.h>
 #include <cerrno>
 #include <csetjmp>
@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace pf {
+namespace tf {
 
 PngFileSink::PngFileSink(std::string path) : path_(std::move(path)), partialPath_(path_ + ".partial") {}
 
@@ -99,4 +99,4 @@ void PngFileSink::abort() noexcept {
     }
 }
 
-} // namespace pf
+} // namespace tf

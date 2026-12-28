@@ -1,12 +1,12 @@
 #pragma once
-#include "panorama/output_sink.hpp"
-#include "panorama/types.hpp"
+#include "tilefuse/output_sink.hpp"
+#include "tilefuse/types.hpp"
 #include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
 
-namespace pf {
+namespace tf {
 
 struct TiledRenderOptions {
     int tileSize{1024};                       // output tile edge in pixels
@@ -37,4 +37,4 @@ public:
                              const TiledRenderOptions& options = {}) const;
 };
 
-} // namespace pf
+} // namespace tf

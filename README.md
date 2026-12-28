@@ -1,10 +1,8 @@
-# TileFuse (Panorama Forge)
+# TileFuse
 
 Android panorama and photo-collage editor with a portable C++17 processing core.
 
-> The project was developed under the name **Panorama Forge**. Repository, documentation and
-> this README use **TileFuse**. The Android package is `com.tilefuse.app`; the native library
-> is still named `panorama_jni`.
+Android package: `com.tilefuse.app`. Native library: `tilefuse_jni`. C++ namespace: `tf`.
 
 ## Current status: 0.6.0 increment (in progress)
 
@@ -44,7 +42,7 @@ docs/       Technical design, rendering, persistence, Android integration, roadm
 ## Build the portable core
 
 ```bash
-cmake -S . -B build -DPF_BUILD_TESTS=ON -DPF_BUILD_VISION=OFF -DPF_BUILD_RENDER=OFF
+cmake -S . -B build -DTF_BUILD_TESTS=ON -DTF_BUILD_VISION=OFF -DTF_BUILD_RENDER=OFF
 cmake --build build --config Release
 ctest --test-dir build --output-on-failure
 ```
@@ -56,13 +54,13 @@ Test checks are evaluated in every configuration, including Release.
 Requirements: OpenCV 4.x with `core`, `imgproc`, `features2d`, `calib3d`, `imgcodecs`, and libpng.
 
 ```bash
-cmake -S . -B build -DPF_BUILD_TESTS=ON -DPF_BUILD_VISION=ON -DPF_BUILD_RENDER=ON
+cmake -S . -B build -DTF_BUILD_TESTS=ON -DTF_BUILD_VISION=ON -DTF_BUILD_RENDER=ON
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
 The tests in `render/tests` generate their fixtures at run time; no images are stored in the
-repository. `panorama_tiled_bench full|tiled <dir>` is a manual memory benchmark and is not part
+repository. `tilefuse_tiled_bench full|tiled <dir>` is a manual memory benchmark and is not part
 of `ctest`.
 
 ## Test the JNI bridge on the host
@@ -73,7 +71,7 @@ Requires CMake, a C++17 compiler, OpenCV and libpng development files, and a JDK
 ./tests/jni/run_host_test.sh
 ```
 
-This builds `libpanorama_jni` for the host and runs a Java driver against it. The driver is a
+This builds `libtilefuse_jni` for the host and runs a Java driver against it. The driver is a
 mirror of the Kotlin `NativePanorama` declarations, so the JNI symbols bind the same way they do
 on Android. See [tests/jni/README.md](tests/jni/README.md).
 
@@ -83,7 +81,7 @@ The Android project uses Kotlin and Jetpack Compose and builds the native librar
 `android/app/src/main/cpp`. Native dependencies are supplied by the build environment, never by
 local paths:
 
-- `-Ppf.openCvDir=/path/to/OpenCV/sdk/native/jni` points CMake at OpenCV for Android.
+- `-Ptilefuse.openCvDir=/path/to/OpenCV/sdk/native/jni` points CMake at OpenCV for Android.
 - The Gradle wrapper is not committed yet; use a pinned Gradle or Android Studio.
 - libpng must be discoverable by `find_package(PNG)`.
 

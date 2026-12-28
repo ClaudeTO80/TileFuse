@@ -19,7 +19,7 @@ The renderer currently loads local filesystem paths through `cv::imread`; Androi
 ## Build
 
 ```bash
-cmake -S . -B build -DPF_BUILD_RENDER=ON -DPF_BUILD_TESTS=ON
+cmake -S . -B build -DTF_BUILD_RENDER=ON -DTF_BUILD_TESTS=ON
 cmake --build build --config Release
 ```
 
@@ -44,7 +44,7 @@ Measured on a synthetic 4000x3000 (12 MP) composition of four 2000x1500 layers, 
 
 The 217 MB includes the decoded sources (about 48 MB here) and the process baseline (about 41 MB). The tiled figure still grows with the number of distinct sources, up to the cache budget.
 
-Equivalence: `panorama_render_tests` compares tiled output with full-frame output for tile sizes 7, 64, 100 and 1024, with and without halo, on a scenario with rotation, scale, crop, homography, opacity, z-order and final crop. Measured maximum difference is 0 LSB; the test accepts up to 1 LSB.
+Equivalence: `tilefuse_render_tests` compares tiled output with full-frame output for tile sizes 7, 64, 100 and 1024, with and without halo, on a scenario with rotation, scale, crop, homography, opacity, z-order and final crop. Measured maximum difference is 0 LSB; the test accepts up to 1 LSB.
 
 ## Remaining limits
 
@@ -53,4 +53,4 @@ Equivalence: `panorama_render_tests` compares tiled output with full-frame outpu
 - **Not exposed to Android.** The JNI bridge does not call the renderer yet. No `content://` handling.
 - **Halo is unused.** Filters that need neighbouring pixels are not implemented; the halo is carried in the plan only.
 - **Cancellation is cooperative at band granularity**, not inside decode or warp.
-- **Benchmark is not a CTest.** `panorama_tiled_bench full|tiled <dir>` is built with the tests and must be run manually.
+- **Benchmark is not a CTest.** `tilefuse_tiled_bench full|tiled <dir>` is built with the tests and must be run manually.

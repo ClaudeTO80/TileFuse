@@ -1,9 +1,9 @@
-#include "panorama/geometry.hpp"
+#include "tilefuse/geometry.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-namespace pf {
+namespace tf {
 Vec2 transformPoint(const Matrix3& m, Vec2 p) {
     const auto& a = m.v;
     const double w = a[6]*p.x + a[7]*p.y + a[8];

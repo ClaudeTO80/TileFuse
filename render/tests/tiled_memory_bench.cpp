@@ -1,9 +1,9 @@
 // Peak-memory benchmark: 4 layers of 2000x1500 composed onto a 4000x3000 (12 MP) canvas.
-// Usage: panorama_tiled_bench full|tiled <output-dir>
+// Usage: tilefuse_tiled_bench full|tiled <output-dir>
 // Each mode runs in its own process so the reported peak RSS is not shared between modes.
-#include "panorama/png_file_sink.hpp"
-#include "panorama/renderer.hpp"
-#include "panorama/tile_renderer.hpp"
+#include "tilefuse/png_file_sink.hpp"
+#include "tilefuse/renderer.hpp"
+#include "tilefuse/tile_renderer.hpp"
 #include "test_support.hpp"
 #include <sys/resource.h>
 #include <chrono>
@@ -11,8 +11,8 @@
 #include <filesystem>
 #include <string>
 
-using namespace pf;
-using namespace pf::testsupport;
+using namespace tf;
+using namespace tf::testsupport;
 namespace fs = std::filesystem;
 
 static long peakRssMb() {

@@ -100,7 +100,7 @@ private fun PanoramaEditor(uris: List<Uri>, onImport: () -> Unit) {
     }
 
     val current = layers.getOrNull(selected)
-    Scaffold(topBar = { TopAppBar(title = { Text("Panorama Forge") }, actions = {
+    Scaffold(topBar = { TopAppBar(title = { Text("TileFuse") }, actions = {
         TextButton(onClick = onImport) { Text("Add photos") }
     }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

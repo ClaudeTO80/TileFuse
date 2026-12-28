@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pf {
+namespace tf {
 
 // Receives finished pixel rows in top-to-bottom order. Implementations must not
 // require the whole image in memory. Pixels are 8-bit RGBA, width * 4 bytes per row.
@@ -20,4 +20,4 @@ public:
     virtual std::string lastError() const = 0;
 };
 
-} // namespace pf
+} // namespace tf

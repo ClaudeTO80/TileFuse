@@ -1,7 +1,7 @@
 # JNI host test
 
 `run_host_test.sh` builds `android/app/src/main/cpp` for the host and runs
-`com.tilefuse.app.JniBridgeTest` in a JVM against the resulting `libpanorama_jni`.
+`com.tilefuse.app.JniBridgeTest` in a JVM against the resulting `libtilefuse_jni`.
 
 Files:
 

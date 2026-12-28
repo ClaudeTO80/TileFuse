@@ -1,7 +1,7 @@
-#include "panorama/render_job.hpp"
-#include "panorama/png_file_sink.hpp"
+#include "tilefuse/render_job.hpp"
+#include "tilefuse/png_file_sink.hpp"
 
-namespace pf {
+namespace tf {
 
 bool RenderJob::runTiledPng(const PanoramaProject& project, const std::string& outputPath,
                             TiledRenderOptions options) {
@@ -20,4 +20,4 @@ bool RenderJob::runTiledPng(const PanoramaProject& project, const std::string& o
     return result.success;
 }
 
-} // namespace pf
+} // namespace tf

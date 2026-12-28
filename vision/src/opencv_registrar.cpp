@@ -1,9 +1,9 @@
-#include "panorama/registrar.hpp"
+#include "tilefuse/registrar.hpp"
 #include <opencv2/calib3d.hpp>
 #include <opencv2/features2d.hpp>
 #include <opencv2/imgproc.hpp>
 
-namespace pf {
+namespace tf {
 OpenCvRegistrar::OpenCvRegistrar(RegistrationOptions options) : options_(options) {}
 RegistrationResult OpenCvRegistrar::registerPair(const cv::Mat& a, const cv::Mat& b) const {
     RegistrationResult result;

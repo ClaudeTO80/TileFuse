@@ -11,17 +11,17 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
-#include "panorama/project_io.hpp"
-#include "panorama/render_job.hpp"
-#include "panorama/version.hpp"
+#include "tilefuse/project_io.hpp"
+#include "tilefuse/render_job.hpp"
+#include "tilefuse/version.hpp"
 
 namespace {
 
 std::mutex g_jobsMutex;
-std::unordered_map<jlong, std::shared_ptr<pf::RenderJob>> g_jobs;
+std::unordered_map<jlong, std::shared_ptr<tf::RenderJob>> g_jobs;
 jlong g_nextJobId = 1;
 
-std::shared_ptr<pf::RenderJob> findJob(jlong id) {
+std::shared_ptr<tf::RenderJob> findJob(jlong id) {
     std::lock_guard<std::mutex> lock(g_jobsMutex);
     const auto it = g_jobs.find(id);
     return it == g_jobs.end() ? nullptr : it->second;
@@ -40,7 +40,7 @@ std::optional<std::string> copyJString(JNIEnv* env, jstring value) {
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_tilefuse_app_NativePanorama_nativeVersion(JNIEnv* env, jobject) {
-    const std::string version = std::string("Panorama Forge native core ") + pf::kVersion;
+    const std::string version = std::string("TileFuse native core ") + tf::kVersion;
     return env->NewStringUTF(version.c_str());
 }
 
@@ -49,7 +49,7 @@ Java_com_tilefuse_app_NativePanorama_nativeValidateProjectJson(JNIEnv* env, jobj
     const auto text = copyJString(env, json);
     if (!text) return JNI_FALSE;
     try {
-        return pf::deserializeProject(*text).success ? JNI_TRUE : JNI_FALSE;
+        return tf::deserializeProject(*text).success ? JNI_TRUE : JNI_FALSE;
     } catch (...) {
         return JNI_FALSE;
     }
@@ -60,7 +60,7 @@ Java_com_tilefuse_app_NativePanorama_nativeCreateRenderJob(JNIEnv*, jobject) {
     try {
         std::lock_guard<std::mutex> lock(g_jobsMutex);
         const jlong id = g_nextJobId++;
-        g_jobs.emplace(id, std::make_shared<pf::RenderJob>());
+        g_jobs.emplace(id, std::make_shared<tf::RenderJob>());
         return id;
     } catch (...) {
         return 0;  // 0 is never a valid handle
@@ -78,9 +78,9 @@ Java_com_tilefuse_app_NativePanorama_nativeRunTiledPng(JNIEnv* env, jobject, jlo
         const auto json = copyJString(env, projectJson);
         const auto output = copyJString(env, outputPath);
         if (!json || !output) { job->setDiagnostic("Missing project JSON or output path"); return JNI_FALSE; }
-        const auto parsed = pf::deserializeProject(*json);
+        const auto parsed = tf::deserializeProject(*json);
         if (!parsed.success) { job->setDiagnostic("Invalid project: " + parsed.diagnostic); return JNI_FALSE; }
-        pf::TiledRenderOptions options;
+        tf::TiledRenderOptions options;
         options.tileSize = tileSize;
         return job->runTiledPng(parsed.project, *output, options) ? JNI_TRUE : JNI_FALSE;
     } catch (const std::exception& e) {

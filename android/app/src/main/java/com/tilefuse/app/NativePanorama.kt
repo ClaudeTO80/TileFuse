@@ -2,7 +2,7 @@ package com.tilefuse.app
 
 /** JNI entry points. Implemented in src/main/cpp/native_bridge.cpp. */
 object NativePanorama {
-    init { System.loadLibrary("panorama_jni") }
+    init { System.loadLibrary("tilefuse_jni") }
 
     external fun nativeVersion(): String
     external fun nativeValidateProjectJson(json: String): Boolean

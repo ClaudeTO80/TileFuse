@@ -1,4 +1,4 @@
-# Panorama Forge — technical design
+# TileFuse — technical design
 
 ## Product decisions
 

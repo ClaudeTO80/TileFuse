@@ -1,10 +1,10 @@
 #pragma once
-#include "panorama/types.hpp"
+#include "tilefuse/types.hpp"
 #include <cstddef>
 #include <utility>
 #include <vector>
 
-namespace pf {
+namespace tf {
 
 // Snapshot-based history: intentionally independent from UI and rendering.
 class ProjectHistory {
@@ -67,4 +67,4 @@ private:
     std::vector<PanoramaProject> undo_, redo_;
 };
 
-} // namespace pf
+} // namespace tf

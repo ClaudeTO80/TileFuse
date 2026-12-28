@@ -18,8 +18,8 @@ android {
             cmake {
                 cppFlags += "-std=c++17"
                 // Supplied from gradle.properties or the command line, never hard-coded:
-                //   -Ppf.openCvDir=/path/to/OpenCV-android-sdk/sdk/native/jni
-                (project.findProperty("pf.openCvDir") as String?)?.let { arguments += "-DOpenCV_DIR=$it" }
+                //   -Ptilefuse.openCvDir=/path/to/OpenCV-android-sdk/sdk/native/jni
+                (project.findProperty("tilefuse.openCvDir") as String?)?.let { arguments += "-DOpenCV_DIR=$it" }
             }
         }
     }

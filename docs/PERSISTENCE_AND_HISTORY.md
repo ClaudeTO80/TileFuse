@@ -2,7 +2,7 @@
 
 ## Project persistence (schema 1)
 
-`serializeProject` and `deserializeProject` in `panorama/project_io.hpp` provide a portable JSON format without a third-party dependency. The format stores project identity, layout and projection preferences, final crop, source URIs, source dimensions, per-layer transforms, registration matrices, crop rectangles, z-order, opacity and visibility.
+`serializeProject` and `deserializeProject` in `tilefuse/project_io.hpp` provide a portable JSON format without a third-party dependency. The format stores project identity, layout and projection preferences, final crop, source URIs, source dimensions, per-layer transforms, registration matrices, crop rectangles, z-order, opacity and visibility.
 
 The reader rejects unsupported schema versions, duplicate layer IDs, missing required fields, invalid numeric values, malformed matrices/crops and invalid layer geometry. JSON string parsing supports standard escapes and UTF-16 surrogate pairs in `\\uXXXX` escapes. The C++ API returns a diagnostic instead of throwing parse errors to callers.
 

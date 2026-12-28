@@ -1,13 +1,13 @@
 // Shared fixtures for render tests and benchmarks. Synthetic images only; no user photographs.
 #pragma once
-#include "panorama/types.hpp"
+#include "tilefuse/types.hpp"
 #include <opencv2/core.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <cstdint>
 #include <filesystem>
 #include <string>
 
-namespace pf::testsupport {
+namespace tf::testsupport {
 
 // BGRA8 test pattern: colour gradients, a high-frequency checker and a semi-transparent disc,
 // so interpolation, premultiplication and alpha compositing all influence the result.
@@ -40,4 +40,4 @@ inline PanoramaImage layer(const std::string& id, const std::string& uri, int w,
     return im;
 }
 
-} // namespace pf::testsupport
+} // namespace tf::testsupport
