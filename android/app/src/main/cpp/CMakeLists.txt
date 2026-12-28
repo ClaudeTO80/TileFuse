@@ -2,8 +2,30 @@ cmake_minimum_required(VERSION 3.22.1)
 project(tilefuse_jni LANGUAGES CXX)
 
 # Dependencies are supplied by the build environment, never by local absolute paths:
-#   OpenCV_DIR : directory containing OpenCVConfig.cmake (OpenCV Android SDK, or a host install)
-#   PNG_*      : libpng, found through FindPNG (see docs/ANDROID_INTEGRATION.md)
+#   OpenCV_DIR    : directory containing OpenCVConfig.cmake (OpenCV Android SDK, or a host install)
+#   TF_DEPS_PREFIX: optional prefix with <prefix>/include and <prefix>/lib holding libpng and zlib
+#                   for the target ABI (built by scripts/build-android-deps.sh). When set, PNG and
+#                   ZLIB are searched there only, so a host copy is never linked into an APK.
+#                   When unset, FindPNG uses the system or NDK-provided copy (host builds).
+set(TF_DEPS_PREFIX "" CACHE PATH "Prefix holding libpng and zlib for the target ABI")
+if(TF_DEPS_PREFIX)
+    # NO_CMAKE_FIND_ROOT_PATH: the NDK toolchain otherwise re-roots absolute search paths
+    # under the sysroot, which would hide the prefix.
+    set(_tf_find_opts NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+
+    find_path(TF_PNG_INCLUDE_DIR png.h PATHS "${TF_DEPS_PREFIX}/include" ${_tf_find_opts} REQUIRED)
+    find_library(TF_PNG_LIBRARY NAMES png16 png PATHS "${TF_DEPS_PREFIX}/lib" ${_tf_find_opts} REQUIRED)
+    find_path(TF_ZLIB_INCLUDE_DIR zlib.h PATHS "${TF_DEPS_PREFIX}/include" ${_tf_find_opts} REQUIRED)
+    find_library(TF_ZLIB_LIBRARY NAMES z PATHS "${TF_DEPS_PREFIX}/lib" ${_tf_find_opts} REQUIRED)
+
+    # FindPNG and FindZLIB honour these cache variables and skip their own search.
+    set(PNG_PNG_INCLUDE_DIR "${TF_PNG_INCLUDE_DIR}" CACHE PATH "" FORCE)
+    set(PNG_LIBRARY "${TF_PNG_LIBRARY}" CACHE FILEPATH "" FORCE)
+    set(ZLIB_INCLUDE_DIR "${TF_ZLIB_INCLUDE_DIR}" CACHE PATH "" FORCE)
+    set(ZLIB_LIBRARY "${TF_ZLIB_LIBRARY}" CACHE FILEPATH "" FORCE)
+    message(STATUS "TileFuse deps: libpng=${TF_PNG_LIBRARY} zlib=${TF_ZLIB_LIBRARY}")
+endif()
+
 find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
 find_package(PNG REQUIRED)
 

@@ -1,0 +1,151 @@
+# CI for TileFuse.
+#   core     : portable C++17 core, gcc and clang, Debug and Release, no OpenCV
+#   desktop  : vision and render modules against the Ubuntu OpenCV 4.6 package
+#   jni-host : JNI bridge exercised on a host JVM (tests/jni)
+#   android  : debug and unsigned release APKs (arm64-v8a)
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_OPENCV_VERSION: "4.10.0"
+  ANDROID_NDK_VERSION: "27.0.12077973"
+  ANDROID_CMAKE_VERSION: "3.22.1"
+  GRADLE_VERSION: "8.10.2"
+
+jobs:
+  core:
+    name: core (${{ matrix.cxx }}, ${{ matrix.build_type }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [g++, clang++]
+        build_type: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang
+        if: matrix.cxx == 'clang++'
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DTF_BUILD_TESTS=ON
+          -DTF_BUILD_VISION=OFF
+          -DTF_BUILD_RENDER=OFF
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure -C ${{ matrix.build_type }}
+
+  desktop:
+    name: desktop (OpenCV + libpng)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenCV and libpng
+        run: sudo apt-get update && sudo apt-get install -y libopencv-dev libpng-dev
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DTF_BUILD_TESTS=ON
+          -DTF_BUILD_VISION=ON
+          -DTF_BUILD_RENDER=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure -C Release
+
+  jni-host:
+    name: JNI bridge (host JVM)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install OpenCV and libpng
+        run: sudo apt-get update && sudo apt-get install -y libopencv-dev libpng-dev
+      - name: Run host JNI test
+        run: bash tests/jni/run_host_test.sh
+
+  android:
+    name: APK (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK components
+        uses: android-actions/setup-android@v3
+      - name: Accept licences and install SDK, NDK and CMake
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;${ANDROID_NDK_VERSION}" \
+            "cmake;${ANDROID_CMAKE_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Fetch OpenCV Android SDK
+        run: |
+          curl --fail --location --silent --show-error \
+            --output "$RUNNER_TEMP/opencv.zip" \
+            "https://github.com/opencv/opencv/releases/download/${ANDROID_OPENCV_VERSION}/opencv-${ANDROID_OPENCV_VERSION}-android-sdk.zip"
+          unzip -q "$RUNNER_TEMP/opencv.zip" -d "$RUNNER_TEMP/opencv"
+          echo "OPENCV_JNI_DIR=$RUNNER_TEMP/opencv/OpenCV-android-sdk/sdk/native/jni" >> "$GITHUB_ENV"
+
+      - name: Build libpng and zlib for arm64-v8a
+        run: bash scripts/build-android-deps.sh "$GITHUB_WORKSPACE/build-android-deps/prefix"
+
+      - name: Set up Gradle (no wrapper committed)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Build debug and release APKs
+        working-directory: android
+        run: >
+          gradle --no-daemon
+          :app:assembleDebug
+          :app:assembleRelease
+          -Ptilefuse.openCvDir="$OPENCV_JNI_DIR"
+          -Ptilefuse.depsPrefix="$GITHUB_WORKSPACE/build-android-deps/prefix"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tilefuse-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload release APK (unsigned)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tilefuse-release-unsigned-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

@@ -174,10 +174,11 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 ## P2.1 Android build
 
 - [ ] Verify the Gradle build from a clean checkout.
-- [ ] Pin AGP, Gradle wrapper, JDK, compileSdk, minSdk and NDK. (compileSdk 35 and minSdk 26 are set; the rest is not pinned.)
+- [ ] Pin AGP, Gradle wrapper, JDK, compileSdk, minSdk and NDK. (AGP 8.7.3, Kotlin 2.0.21, compileSdk 35, minSdk 26 and NDK 27.0.12077973 are pinned; CI uses Gradle 8.10.2 without a committed wrapper; JDK 17 in CI. The wrapper itself is still missing: it could not be generated here because `services.gradle.org` is blocked.)
 - [x] Configure the ABI: `arm64-v8a` (`ndk.abiFilters`). `x86_64` for emulators is not yet configured.
 - [ ] Verify native library packaging and transitive dependencies.
-- [ ] Integrate OpenCV Android without local paths. (`-Ptilefuse.openCvDir=...` wiring exists; not verified with the OpenCV Android SDK.)
+- [ ] Integrate OpenCV Android without local paths. (`-Ptilefuse.openCvDir=...` wiring exists; CI downloads OpenCV Android SDK 4.10.0 and passes it in. Not yet run on GitHub and not built here.)
+- [ ] Provide libpng and zlib for Android without local paths. (`scripts/build-android-deps.sh` builds both for arm64-v8a; `TF_DEPS_PREFIX` makes CMake use only that prefix. The prefix lookup was tested on the host with a fake prefix; the Android build of the script has not been run. Its tarballs are not yet pinned by checksum.)
 - [ ] Verify OpenCV and encoder licences and redistribution. (libpng is required for Android and is not provided by the NDK; this must be supplied by the build environment.)
 - [ ] Configure debug symbols and native crash diagnostics.
 - [ ] Verify APK/AAB and installation.
@@ -478,11 +479,12 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 
 ## P6.4 Continuous integration
 
-- [ ] Linux GCC pipeline for the core.
-- [ ] Linux Clang pipeline for the core.
-- [ ] OpenCV renderer pipeline with reproducible dependencies.
-- [ ] Android NDK `arm64-v8a` pipeline.
+- [ ] Linux GCC pipeline for the core. (`core` job, g++ × Debug/Release, in `.github/workflows/ci.yml`. Locally verified for GCC 13.3 Debug only; not yet run on GitHub.)
+- [ ] Linux Clang pipeline for the core. (`core` job, clang++ × Debug/Release. Not run yet.)
+- [ ] OpenCV renderer pipeline with reproducible dependencies. (`desktop` job uses the Ubuntu OpenCV 4.6 package, which is not pinned by version in the workflow. Locally verified with vision and render on.)
+- [ ] Android NDK `arm64-v8a` pipeline. (`android` job builds debug and unsigned release APKs and uploads them. Not yet run on GitHub.)
 - [ ] Optional `x86_64` emulator pipeline.
+- [ ] JNI bridge on a host JVM. (`jni-host` job runs `tests/jni/run_host_test.sh`; passes locally.)
 - [ ] Publish logs, test reports and artefacts.
 - [ ] Add static analysis and formatting where compatible.
 

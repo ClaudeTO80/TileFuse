@@ -82,11 +82,13 @@ The Android project uses Kotlin and Jetpack Compose and builds the native librar
 local paths:
 
 - `-Ptilefuse.openCvDir=/path/to/OpenCV/sdk/native/jni` points CMake at OpenCV for Android.
-- The Gradle wrapper is not committed yet; use a pinned Gradle or Android Studio.
-- libpng must be discoverable by `find_package(PNG)`.
+- `-Ptilefuse.depsPrefix=/path/to/prefix` points CMake at libpng and zlib for Android.
+  `scripts/build-android-deps.sh` builds them.
+- The Gradle wrapper is not committed yet; use Gradle 8.10.2 or Android Studio.
 
 Only `arm64-v8a` is configured. The Android build has not been verified in this repository yet.
-See [docs/ANDROID_INTEGRATION.md](docs/ANDROID_INTEGRATION.md).
+The steps, versions and CI jobs are in [docs/BUILD.md](docs/BUILD.md). See also
+[docs/ANDROID_INTEGRATION.md](docs/ANDROID_INTEGRATION.md).
 
 ## Project persistence
 
@@ -113,6 +115,7 @@ See [docs/RENDERING.md](docs/RENDERING.md) for the pipeline, measurements and li
 - [docs/TECHNICAL_DESIGN.md](docs/TECHNICAL_DESIGN.md)
 - [docs/RENDERING.md](docs/RENDERING.md)
 - [docs/PERSISTENCE_AND_HISTORY.md](docs/PERSISTENCE_AND_HISTORY.md)
+- [docs/BUILD.md](docs/BUILD.md)
 - [docs/ANDROID_INTEGRATION.md](docs/ANDROID_INTEGRATION.md)
 - [docs/ROADMAP.md](docs/ROADMAP.md)
 - [TODO.md](TODO.md)

@@ -7,6 +7,8 @@ plugins {
 android {
     namespace = "com.tilefuse.app"
     compileSdk = 35
+    // Pinned so that local builds and CI compile against the same toolchain.
+    ndkVersion = "27.0.12077973"
     defaultConfig {
         applicationId = "com.tilefuse.app"
         minSdk = 26
@@ -20,6 +22,8 @@ android {
                 // Supplied from gradle.properties or the command line, never hard-coded:
                 //   -Ptilefuse.openCvDir=/path/to/OpenCV-android-sdk/sdk/native/jni
                 (project.findProperty("tilefuse.openCvDir") as String?)?.let { arguments += "-DOpenCV_DIR=$it" }
+                //   -Ptilefuse.depsPrefix=/path/to/prefix   (libpng + zlib for arm64-v8a, see docs/BUILD.md)
+                (project.findProperty("tilefuse.depsPrefix") as String?)?.let { arguments += "-DTF_DEPS_PREFIX=$it" }
             }
         }
     }

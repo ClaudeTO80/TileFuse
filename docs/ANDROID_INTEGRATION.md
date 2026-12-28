@@ -42,15 +42,21 @@ The output file appears only when the PNG is complete (the sink writes `<name>.p
 
 ```bash
 cd android
-# The Gradle wrapper is not committed yet (see TODO, P2.1). Use Android Studio or a pinned Gradle.
-gradle :app:assembleDebug -Ptilefuse.openCvDir=/path/to/OpenCV-android-sdk/sdk/native/jni
+# The Gradle wrapper is not committed yet (see TODO, P2.1). Use Android Studio or Gradle 8.10.2.
+gradle :app:assembleDebug \
+  -Ptilefuse.openCvDir=/path/to/OpenCV-android-sdk/sdk/native/jni \
+  -Ptilefuse.depsPrefix=/path/to/prefix
 ```
+
+The full procedure, with versions, CI jobs and what is still unverified, is in
+[BUILD.md](BUILD.md).
 
 Requirements that the build environment must supply:
 
 - OpenCV for Android, with `OpenCVConfig.cmake` reachable through `tilefuse.openCvDir`.
-- libpng for Android, discoverable by `find_package(PNG)`. The NDK does not provide libpng.
-- An NDK version and JDK pinned by the build environment (not yet pinned in this repository).
+- libpng and zlib for Android in `tilefuse.depsPrefix` (`<prefix>/include`, `<prefix>/lib`).
+  `scripts/build-android-deps.sh` produces them. The NDK does not provide libpng.
+- NDK 27.0.12077973, JDK 17 and Gradle 8.10.2. The NDK version is pinned in `app/build.gradle.kts`.
 
 Status: the Kotlin and CMake files are written and reviewed. The Gradle/NDK build has **not**
 been run in this repository. The native bridge is verified on a host JVM only (see below).
