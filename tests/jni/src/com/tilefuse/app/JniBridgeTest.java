@@ -1,4 +1,4 @@
-package com.panoramaforge.app;
+package com.tilefuse.app;
 
 import java.awt.image.BufferedImage;
 import java.io.File;

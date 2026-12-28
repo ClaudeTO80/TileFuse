@@ -39,13 +39,13 @@ std::optional<std::string> copyJString(JNIEnv* env, jstring value) {
 } // namespace
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeVersion(JNIEnv* env, jobject) {
+Java_com_tilefuse_app_NativePanorama_nativeVersion(JNIEnv* env, jobject) {
     const std::string version = std::string("Panorama Forge native core ") + pf::kVersion;
     return env->NewStringUTF(version.c_str());
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeValidateProjectJson(JNIEnv* env, jobject, jstring json) {
+Java_com_tilefuse_app_NativePanorama_nativeValidateProjectJson(JNIEnv* env, jobject, jstring json) {
     const auto text = copyJString(env, json);
     if (!text) return JNI_FALSE;
     try {
@@ -56,7 +56,7 @@ Java_com_panoramaforge_app_NativePanorama_nativeValidateProjectJson(JNIEnv* env,
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeCreateRenderJob(JNIEnv*, jobject) {
+Java_com_tilefuse_app_NativePanorama_nativeCreateRenderJob(JNIEnv*, jobject) {
     try {
         std::lock_guard<std::mutex> lock(g_jobsMutex);
         const jlong id = g_nextJobId++;
@@ -69,7 +69,7 @@ Java_com_panoramaforge_app_NativePanorama_nativeCreateRenderJob(JNIEnv*, jobject
 
 // Blocking. Call from a background thread only. Returns JNI_TRUE when the PNG was written.
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeRunTiledPng(JNIEnv* env, jobject, jlong jobId,
+Java_com_tilefuse_app_NativePanorama_nativeRunTiledPng(JNIEnv* env, jobject, jlong jobId,
                                                             jstring projectJson, jstring outputPath,
                                                             jint tileSize) {
     const auto job = findJob(jobId);
@@ -93,27 +93,27 @@ Java_com_panoramaforge_app_NativePanorama_nativeRunTiledPng(JNIEnv* env, jobject
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeCancelRenderJob(JNIEnv*, jobject, jlong jobId) {
+Java_com_tilefuse_app_NativePanorama_nativeCancelRenderJob(JNIEnv*, jobject, jlong jobId) {
     if (const auto job = findJob(jobId)) job->cancel();
 }
 
 // Progress in [0,1]; -1 if the handle is unknown or already released.
 extern "C" JNIEXPORT jfloat JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeRenderJobProgress(JNIEnv*, jobject, jlong jobId) {
+Java_com_tilefuse_app_NativePanorama_nativeRenderJobProgress(JNIEnv*, jobject, jlong jobId) {
     const auto job = findJob(jobId);
     if (!job) return -1.0f;
     return static_cast<jfloat>(job->progressPerMille()) / 1000.0f;
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeRenderJobDiagnostic(JNIEnv* env, jobject, jlong jobId) {
+Java_com_tilefuse_app_NativePanorama_nativeRenderJobDiagnostic(JNIEnv* env, jobject, jlong jobId) {
     const auto job = findJob(jobId);
     const std::string message = job ? job->diagnostic() : std::string("Unknown render job");
     return env->NewStringUTF(message.c_str());
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_panoramaforge_app_NativePanorama_nativeReleaseRenderJob(JNIEnv*, jobject, jlong jobId) {
+Java_com_tilefuse_app_NativePanorama_nativeReleaseRenderJob(JNIEnv*, jobject, jlong jobId) {
     std::lock_guard<std::mutex> lock(g_jobsMutex);
     g_jobs.erase(jobId);  // a running job survives until its shared_ptr is dropped
 }

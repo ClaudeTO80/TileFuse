@@ -1,15 +1,15 @@
 # JNI host test
 
 `run_host_test.sh` builds `android/app/src/main/cpp` for the host and runs
-`com.panoramaforge.app.JniBridgeTest` in a JVM against the resulting `libpanorama_jni`.
+`com.tilefuse.app.JniBridgeTest` in a JVM against the resulting `libpanorama_jni`.
 
 Files:
 
-- `src/com/panoramaforge/app/NativePanorama.java` — a Java mirror of the Kotlin `object
+- `src/com/tilefuse/app/NativePanorama.java` — a Java mirror of the Kotlin `object
   NativePanorama` externals. The class name and method signatures must match
-  `android/app/src/main/java/com/panoramaforge/app/NativePanorama.kt`. If you change one, change
+  `android/app/src/main/java/com/tilefuse/app/NativePanorama.kt`. If you change one, change
   the other. The mirror exists because the host has no Kotlin compiler; the JNI ABI is the same.
-- `src/com/panoramaforge/app/JniBridgeTest.java` — the test driver. It writes its own PNG fixtures
+- `src/com/tilefuse/app/JniBridgeTest.java` — the test driver. It writes its own PNG fixtures
   with `ImageIO`, prints `ok:` or `FAIL:` per check and exits non-zero on any failure.
 
 Requirements: CMake 3.22+, a C++17 compiler, OpenCV and libpng development files, a JDK 17+.

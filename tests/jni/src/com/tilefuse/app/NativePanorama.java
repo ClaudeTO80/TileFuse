@@ -1,4 +1,4 @@
-package com.panoramaforge.app;
+package com.tilefuse.app;
 
 // Host-side mirror of the Kotlin `object NativePanorama` externals.
 // Same class name, same instance methods and signatures, so the JNI symbols in native_bridge.cpp

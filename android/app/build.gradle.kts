@@ -5,10 +5,10 @@ plugins {
 }
 
 android {
-    namespace = "com.panoramaforge.app"
+    namespace = "com.tilefuse.app"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.panoramaforge.app"
+        applicationId = "com.tilefuse.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

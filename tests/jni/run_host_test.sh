@@ -8,5 +8,5 @@ OUT=$BUILD/javatest
 cmake -S "$ROOT/android/app/src/main/cpp" -B "$BUILD" -DCMAKE_BUILD_TYPE=Debug
 cmake --build "$BUILD" -j"$(nproc 2>/dev/null || echo 2)"
 rm -rf "$OUT" && mkdir -p "$OUT"
-javac -d "$OUT" "$ROOT"/tests/jni/src/com/panoramaforge/app/*.java
-java -Djava.library.path="$BUILD" -cp "$OUT" com.panoramaforge.app.JniBridgeTest
+javac -d "$OUT" "$ROOT"/tests/jni/src/com/tilefuse/app/*.java
+java -Djava.library.path="$BUILD" -cp "$OUT" com.tilefuse.app.JniBridgeTest

@@ -1,4 +1,4 @@
-package com.panoramaforge.app
+package com.tilefuse.app
 
 /** JNI entry points. Implemented in src/main/cpp/native_bridge.cpp. */
 object NativePanorama {

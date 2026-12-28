@@ -3,8 +3,8 @@
 Android panorama and photo-collage editor with a portable C++17 processing core.
 
 > The project was developed under the name **Panorama Forge**. Repository, documentation and
-> this README use **TileFuse**. Android package and native library names
-> (`com.panoramaforge.app`, `panorama_jni`) are unchanged.
+> this README use **TileFuse**. The Android package is `com.tilefuse.app`; the native library
+> is still named `panorama_jni`.
 
 ## Current status: 0.6.0 increment (in progress)
 

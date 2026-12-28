@@ -1,4 +1,4 @@
-package com.panoramaforge.app
+package com.tilefuse.app
 
 import android.content.Context
 import android.net.Uri
