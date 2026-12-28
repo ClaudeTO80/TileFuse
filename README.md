@@ -17,8 +17,9 @@ What is implemented and verified:
   serialisation with schema validation, snapshot undo/redo with bounded history, tile planning.
 - **Full-frame renderer (OpenCV):** alpha compositing, per-layer transforms and crop, adaptive
   preview, with a 12 MP safety limit on output.
-- **Tiled renderer (OpenCV + libpng):** renders in tiles, decodes each source once under a byte
-  budget, and streams PNG rows to disk. On a 12 MP test composition the peak RSS fell from
+- **Tiled renderer (OpenCV + libpng):** renders in tiles, decodes each source once, and streams PNG
+  rows to disk. One `MemoryBudget` caps the decoder, source cache, row band, per-tile working set and
+  encoder; a budget that cannot be met fails before any output file is created. On a 12 MP test composition the peak RSS fell from
   953 MB (full-frame) to 217 MB (tiled). Output matches the full-frame renderer within 1 LSB, and both
   agree with an independent reference renderer within 0.5 LSB on rotated, scaled, homography and
   negative-offset layers.
@@ -34,7 +35,7 @@ JPEG output, and any device test. These are listed in the TODO.
 
 ```
 core/       Portable C++17 core: project model, geometry, JSON I/O, history, tile planner
-render/     OpenCV full-frame renderer, tiled renderer, PNG output sink, render jobs
+render/     OpenCV full-frame renderer, tiled renderer, memory budget, PNG output sink, render jobs
 vision/     OpenCV feature-based registrar (ORB + RANSAC)
 android/    Gradle project and the JNI bridge (android/app/src/main/cpp)
 tests/jni/  Host JVM test driver for the JNI bridge
@@ -107,6 +108,8 @@ user action or gesture; do not commit every pointer-move event.
 
 - Preview uses adaptive scaling and never upscales the composition.
 - Final rendering reads the original source files at composition resolution.
+- The tiled renderer takes `TiledRenderOptions::memory` (a `MemoryBudget`: total, per-tile and encoder
+  bytes). The source cache receives what remains. `TiledRenderResult::memory` reports the plan.
 - The full-frame renderer keeps a 12 MP guard. Use `TileRenderer` with `PngFileSink` for larger
   exports. Do not raise the full-frame limit; it is set by memory use, not by correctness.
 
@@ -121,6 +124,7 @@ See [docs/RENDERING.md](docs/RENDERING.md) for the pipeline, measurements and li
 - [docs/ANDROID_INTEGRATION.md](docs/ANDROID_INTEGRATION.md)
 - [docs/ROADMAP.md](docs/ROADMAP.md)
 - [TODO.md](TODO.md)
+- [CLAUDE.md](CLAUDE.md): working rules for contributors and coding agents
 
 ## Licence
 

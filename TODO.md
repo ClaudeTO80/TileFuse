@@ -98,7 +98,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 - [x] Define `Tile`, `TileRect`, `ProcessingRect` and `halo` with explicit coordinates. (`core/include/tilefuse/tile_plan.hpp`.)
 - [x] Separate the output rectangle from the expanded processing rectangle. (Verified by the tile planner tests and by equivalence tests with halo 0 and 3.)
 - [x] Handle partial tiles on the right and bottom edges. (Canvas sizes 2501×1801 etc. in the tile planner tests; the render scenario uses non-divisible tile sizes.)
-- [ ] Configure tile size and a per-tile memory budget. (Tile size is configurable; a per-tile budget is not.)
+- [x] Configure tile size and a per-tile memory budget. (`MemoryBudget::perTileBytes`, checked before output opens and per layer during the render; `testPlannerRejectsInfeasibleBudgets`, `testInfeasibleBudgetCreatesNoOutput`.)
 - [ ] Handle invalid tile size, empty canvas and extreme dimensions. (Invalid tile size and empty canvas are reported; extreme dimensions are only partly checked.)
 - [x] Cancellation and progress callback, independent of the UI. (Cancellation via the progress callback returning false; checked by `testCancellationRemovesPartialOutput` and by `RenderJob` tests.)
 
@@ -152,8 +152,8 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 - [ ] Record tile size, images, resolutions, times, throughput and peak RAM in a log. (The benchmark prints time and peak RSS; no log, no throughput.)
 - [ ] Benchmark outputs of tens and hundreds of megapixels. (Only 12 MP has been measured.)
 - [ ] Test several large images, wide overlaps and layers outside the canvas. (Four 2000×1500 layers on a 12 MP canvas; wide overlaps and off-canvas layers are only partly covered.)
-- [ ] Define a RAM budget and the behaviour when it is insufficient.
-- [ ] Include decoder, cache, tiles, pyramids and encoder in the budget.
+- [x] Define a RAM budget and the behaviour when it is insufficient. (`MemoryBudget` and `planTiledMemory`; an infeasible budget fails with a diagnostic and creates no file. Tested by `testPlannerAccountingIsExact`, `testInfeasibleBudgetCreatesNoOutput`.)
+- [ ] Include decoder, cache, tiles, pyramids and encoder in the budget. (Decoder, cache, tiles and encoder are included, and the cache boundary is tested by `testSourceCacheBoundary`. Pyramids do not exist yet; add them with P5.3.)
 - [x] Document that a full-image decoder can still need memory proportional to the source. (`docs/RENDERING.md`.)
 
 ## P1.6 Renderer tests
@@ -599,7 +599,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 7. **Android lifecycle:** jobs and native callbacks must cancel or continue in a controlled way. *Cancellation is propagated; the UI is not yet connected.*
 8. **Stale preview:** concurrent jobs can finish out of order; each preview must be tied to a project revision.
 9. **Project schema:** paths, URIs, metadata and transforms must be versioned and migratable.
-10. **Memory budget:** tiles, sources, caches, pyramids and encoders must share one explicit budget. *The renderer's budget covers the source cache and band buffer only.*
+10. **Memory budget:** tiles, sources, caches, pyramids and encoders must share one explicit budget. *The renderer's budget covers the decoder, source cache, band, per-tile working set and encoder (P1.5). Pyramids are not yet present.*
 
 # Definition of Done (common)
 

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <limits>
 #include <map>
+#include <string>
 #include <stdexcept>
 
 namespace tf {
@@ -34,13 +35,22 @@ public:
                 return nullptr;
             }
             const std::uint64_t bytes = static_cast<std::uint64_t>(bgra.total()) * bgra.elemSize();
+            // A single source larger than the budget cannot be retained; refuse rather than exceed the cap.
+            if (bytes > budget_) {
+                error = "Decoded source of " + std::to_string(bytes) + " bytes exceeds the source cache budget of " +
+                        std::to_string(budget_) + " bytes: " + layer.sourceUri;
+                return nullptr;
+            }
             evictFor(bytes);
             used_ += bytes;
+            peak_ = std::max(peak_, used_);
             it = entries_.emplace(layer.sourceUri, Entry{std::move(bgra), bytes, 0}).first;
         }
         it->second.lastUse = ++clock_;
         return &it->second.bgra;
     }
+
+    std::uint64_t peakBytes() const { return peak_; }
 
 private:
     struct Entry { cv::Mat bgra; std::uint64_t bytes; std::uint64_t lastUse; };
@@ -56,6 +66,7 @@ private:
 
     std::uint64_t budget_;
     std::uint64_t used_{0};
+    std::uint64_t peak_{0};
     std::uint64_t clock_{0};
     std::map<std::string, Entry> entries_;
 };
@@ -163,9 +174,24 @@ TiledRenderResult TileRenderer::render(const PanoramaProject& project, OutputSin
             prepared.push_back(std::move(pl));
         }
 
+        // Worst-case sizes across the whole render, so the plan covers every tile and source.
+        std::uint64_t maxProcArea = 0, maxOutArea = 0, maxSourceBytes = 0;
+        for (const auto& tile : plan.tiles) {
+            maxProcArea = std::max<std::uint64_t>(maxProcArea, static_cast<std::uint64_t>(tile.processing.width) * tile.processing.height);
+            maxOutArea = std::max<std::uint64_t>(maxOutArea, static_cast<std::uint64_t>(tile.output.width) * tile.output.height);
+        }
+        for (const auto& layer : prepared) {
+            maxSourceBytes = std::max<std::uint64_t>(maxSourceBytes,
+                static_cast<std::uint64_t>(layer.image.sourceSize.width) * layer.image.sourceSize.height * 4);
+        }
+        const int bandHeight = std::min(options.tileSize, outH);
+        result.memory = planTiledMemory(options.memory, outW, bandHeight, maxProcArea, maxOutArea, maxSourceBytes);
+        if (!result.memory.feasible) { result.diagnostic = result.memory.diagnostic; return result; }
+
+        // Checked before the sink opens, so an infeasible budget never creates an output file.
         if (!sink.begin(outW, outH)) { result.diagnostic = "Output sink: " + sink.lastError(); return result; }
 
-        SourceCache cache(options.sourceCacheBytes);
+        SourceCache cache(result.memory.sourceCacheBytes);
         cv::Mat band;                 // BGRA8 band of one tile row, outW x bandHeight
         cv::Mat rgba;
         std::size_t index = 0;
@@ -199,6 +225,19 @@ TiledRenderResult TileRenderer::render(const PanoramaProject& project, OutputSin
                     const cv::Rect sub = sourceRegionFor(layer, gx0, gy0, gx1, gy1);
                     if (sub.width <= 0 || sub.height <= 0) continue;
 
+                    // The per-tile budget covers this layer's float temporaries as well as the tile itself.
+                    const std::uint64_t tileNeed =
+                        tileFixedBytes(static_cast<std::uint64_t>(proc.width) * proc.height,
+                                       static_cast<std::uint64_t>(tile.output.width) * tile.output.height) +
+                        layerRegionBytes(static_cast<std::uint64_t>(sub.width) * sub.height);
+                    if (tileNeed > result.memory.tileBytes) {
+                        sink.abort();
+                        result.diagnostic = "Tile working memory of " + std::to_string(tileNeed) +
+                            " bytes exceeds the per-tile budget of " + std::to_string(result.memory.tileBytes) +
+                            " bytes for " + layer.image.sourceUri + "; reduce the tile size or raise perTileBytes";
+                        return result;
+                    }
+
                     cv::Mat region = (*full)(sub).clone();
                     const cv::Mat srcFloat = premultipliedFloat(region, layer.image.opacity);
                     // Source-region pixel -> full source -> canvas grid -> local tile coordinates.
@@ -231,6 +270,7 @@ TiledRenderResult TileRenderer::render(const PanoramaProject& project, OutputSin
             }
         }
         if (!sink.finish()) { result.diagnostic = "Output sink: " + sink.lastError(); return result; }
+        result.peakSourceCacheBytes = cache.peakBytes();
         result.success = true;
         result.width = outW;
         result.height = outH;
