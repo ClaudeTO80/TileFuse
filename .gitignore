@@ -1,0 +1,9 @@
+build/
+build-*/
+*.partial
+.DS_Store
+.gradle/
+android/.gradle/
+android/local.properties
+android/app/build/
+*.iml

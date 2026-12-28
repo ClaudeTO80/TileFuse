@@ -1,0 +1,5 @@
+add_library(panorama_vision src/opencv_registrar.cpp)
+target_include_directories(panorama_vision PUBLIC include)
+target_link_libraries(panorama_vision PUBLIC panorama_core ${OpenCV_LIBS})
+target_include_directories(panorama_vision SYSTEM PUBLIC ${OpenCV_INCLUDE_DIRS})
+target_compile_features(panorama_vision PUBLIC cxx_std_17)
