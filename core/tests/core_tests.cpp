@@ -35,6 +35,12 @@ int main() {
     auto crop=tf::sourceCropPixels(m);
     CHECK(crop && std::abs(crop->x-20)<1e-9 && std::abs(crop->y-20)<1e-9);
     m.opacity=1.5; CHECK(!tf::isValidImage(m));
+    // Fractional crop edge: 0.1 * 45 = 4.5 px. The kept pixels start at column 4 and span 41 columns.
+    // Offsets are the source centre (22.5, 10), so the left edge of column 4 lies at 4 - 22.5 = -18.5.
+    tf::PanoramaImage fractional; fractional.sourceSize={45,20};
+    fractional.crop={0.1,0.0,1.0,1.0};
+    const auto fracBounds=tf::calculateCanvasBounds({fractional});
+    CHECK(fracBounds && std::abs(fracBounds->minX-(-18.5))<1e-9 && std::abs(fracBounds->maxX-22.5)<1e-9);
     tf::PanoramaImage registered; registered.sourceSize={100,50};
     registered.transform.registration.v={1,0,25, 0,1,10, 0,0,1};
     const auto registeredBounds=tf::calculateCanvasBounds({registered});

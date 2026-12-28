@@ -31,6 +31,8 @@
 - [x] JSON round-trip and rejection of unsupported schema versions.
 - [x] Vision and render modules compile against OpenCV 4.6.0 (GCC 13.3 and Clang 18).
 - [x] Native version string is `0.6.0` and is checked against `PROJECT_VERSION` by the core test.
+- [x] Render tests compare full-frame and tiled output with an independent double-precision reference, which mirrors OpenCV's 1/32 px sample quantisation. Rotation, scale, homography, negative offsets and tile borders agree within 0.5 LSB (`render/tests/render_tests.cpp`).
+- [x] Fractional crop edges: the canvas bounds use pixel-aligned (floor/ceil) edges, the same rule that selects the pixels. Before this fix the output was shifted by half a pixel. Regression tests in `core_tests` and `render_tests`.
 
 ### Still unverified or not implemented
 
@@ -78,7 +80,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 - [ ] Validate sizes, coordinates, crop, scale, rotation, matrices, alpha and non-finite values. (Partly: `isValidImage`, `isValidCrop` and the serialiser validate these; not every entry point.)
 - [ ] Prevent overflow in `width * height * channels * bytesPerChannel`. (Pixel counts use 64-bit arithmetic; the byte budget calculation is not fully checked.)
 - [ ] Define configurable limits for pixels, dimensions, memory and temporary space. (Pixel limits and the source-cache budget exist; memory and disk limits do not.)
-- [ ] Specify coordinate conventions: origin, Y axis, pixel centre vs edge, units and transform order. (Partly documented in `docs/RENDERING.md`.)
+- [ ] Specify coordinate conventions: origin, Y axis, pixel centre vs edge, units and transform order. (Partly documented in `docs/RENDERING.md`. Found during P1.6: `ImageTransform` offsets are the centre of the source, and crop edges are snapped with floor/ceil; the second is now applied to the canvas bounds and documented.)
 - [ ] Document the order of crop, transform, alpha, z-order and blending.
 - [ ] Define the behaviour of edges outside the canvas and of transparent versus opaque backgrounds. (Transparent and opaque backgrounds are supported; the full specification is open.)
 - [ ] Document thread-safety of the public API. (`RenderJob` is documented; the rest is not.)
@@ -108,7 +110,7 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 - [x] Compute local source-to-tile transforms without changing the global geometry. (`sourceRegionFor` and the translation composition in `tile_renderer.cpp`.)
 - [x] Handle affine transforms, homographies and negative coordinates. (Homography from the registration matrix and a layer at offset Y = −30 are in the equivalence scenario.)
 - [x] Handle borders and interpolation without artificial seams. (Equivalence with the full-frame output, maximum difference 0 LSB across tile sizes 7–1024.)
-- [ ] Handle alpha, opacity, z-order and background. (Alpha, opacity and z-order are covered by the equivalence scenario. A non-transparent background is supported by the tiled renderer but not yet tested.)
+- [x] Handle alpha, opacity, z-order and background. (`testOpacityAndBackgrounds` and `testZOrderDecidesOverlap` check exact values for full-frame and tiled renders, over transparent and opaque backgrounds.)
 - [ ] Define the behaviour for EXIF orientation.
 - [ ] Avoid repeated and non-deterministic colour conversions. (The conversion is performed once per decoded source; no formal determinism proof.)
 - [ ] Support cancellation inside decode, warp and compositing. (Cancellation works at row-band granularity only.)
@@ -157,13 +159,13 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 ## P1.6 Renderer tests
 
 - [x] Generate redistributable synthetic fixtures: gradients, checkerboard, edges, alpha and high-frequency patterns. (`render/tests/test_support.hpp` generates them at test time; no image files are stored in the repository.)
-- [ ] Test a single layer and multiple compositions. (Multi-layer composition is tested; a dedicated single-layer test is not in the suite.)
-- [ ] Test crop, X/Y offset, scale, rotation, homography, z-order and opacity against expected values. (Covered only by the full-frame versus tiled equivalence, not by independent expected values.)
-- [ ] Test transparent and opaque backgrounds. (The equivalence test uses the default transparent background, so it covers that case implicitly. An explicit transparent check and any opaque background check are not in the suite.)
+- [x] Test a single layer and multiple compositions. (`testIdentityAndCropAreExact` covers one layer; `testOpacityAndBackgrounds`, `testZOrderDecidesOverlap` and the reference scenarios cover several.)
+- [x] Test crop, X/Y offset, scale, rotation, homography, z-order and opacity against expected values. (Identity, integer and fractional crops, z-order and opacity are checked against closed-form values. Rotation, scale, homography and negative offsets are checked against an independent reference, within 0.5 LSB.)
+- [x] Test transparent and opaque backgrounds. (`testOpacityAndBackgrounds` checks both explicitly; the reference scenarios run with each.)
 - [x] Compare full-frame and tiled output pixel by pixel. (`testTiledMatchesFullFrame`.)
 - [x] Define tolerance per channel and metric (maximum error). (1 LSB per channel, documented in the test and in `docs/RENDERING.md`.)
 - [x] Test tile sizes, sizes not divisible by tile, and tiles smaller than the source. (Tile 7 against a 320×240 source.)
-- [ ] Test tile borders and negative coordinates explicitly.
+- [x] Test tile borders and negative coordinates explicitly. (`testNegativeOffsetsAndTileBorders`: negative fractional offsets with tile sizes 1, 5 and 16 at halo 0, and 16 at halo 3, against the reference.)
 - [x] Test cancellation, sink errors, decoder errors and incomplete output. (`testCancellationRemovesPartialOutput`, `testSinkFailureLeavesNothing`, `testMissingSourceFailsCleanly`, `testPngSinkRejectsIncompleteOrOverflowingRows`.)
 - [x] Test a large synthetic panorama without allocating the full canvas. (Benchmark only; it does not assert. Peak memory is measured, not proven to be free of full-canvas allocations.)
 
