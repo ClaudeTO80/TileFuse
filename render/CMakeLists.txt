@@ -23,6 +23,12 @@ if(TF_BUILD_TESTS)
   target_link_libraries(tilefuse_render_tests PRIVATE tilefuse_render)
   add_test(NAME tilefuse_render_tests COMMAND tilefuse_render_tests)
 
+  # P1.3: probes which decode paths work in this build (scanline PNG, truncated input, reduced JPEG, TIFF pages).
+  add_executable(tilefuse_decoder_probe tests/decoder_probe_tests.cpp)
+  target_include_directories(tilefuse_decoder_probe PRIVATE tests)
+  target_link_libraries(tilefuse_decoder_probe PRIVATE tilefuse_render PNG::PNG)
+  add_test(NAME tilefuse_decoder_probe COMMAND tilefuse_decoder_probe)
+
   # Benchmark, not registered with CTest: it writes ~50 MB of fixtures and reports memory.
   add_executable(tilefuse_tiled_bench tests/tiled_memory_bench.cpp)
   target_include_directories(tilefuse_tiled_bench PRIVATE tests)

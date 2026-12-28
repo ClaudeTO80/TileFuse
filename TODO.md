@@ -119,12 +119,12 @@ The core is a C++17 library with the project model, geometry and transforms, JSO
 
 - [ ] Define an abstract `ImageSource` for desktop paths, Android URIs, file descriptors, streams and in-memory fixtures. (Only file paths are supported, through `cv::imread`.)
 - [x] Implement an LRU cache with a byte budget. (`SourceCache`, default 256 MiB, checked by the benchmark with four sources.)
-- [ ] Define the decode policy: full image, region, scanline or tile. (Full image only today; documented in `docs/RENDERING.md`.)
-- [ ] Verify which decoders allow partial access; do not assume `imread` is region-based. (Assumed full-image decoding; not verified per decoder.)
+- [x] Define the decode policy: full image, region, scanline or tile. (Decision: full image for 0.6.0, recorded in `docs/RENDERING.md` "Decode policy (P1.3)". Scanline is verified for PNG only and not used; region and tile are not implemented. The decision is proposed and needs maintainer confirmation.)
+- [ ] Verify which decoders allow partial access; do not assume `imread` is region-based. (Partly verified by `tilefuse_decoder_probe` (`render/tests/decoder_probe_tests.cpp`), OpenCV 4.6.0 on this machine: PNG row-by-row through libpng matches the whole decode exactly; multi-page TIFF pages read alone via `imreadmulti`; reduced JPEG gives ceil dimensions. Not verified: region crop for any format, interlaced and 16-bit PNG, WebP, BMP, HEIF.)
 - [x] Document the limit when the decoder needs the full image. (`docs/RENDERING.md`, "Remaining limits".)
 - [ ] Keep at most one decoded source at a time when possible. (The cache keeps several sources within its budget instead.)
 - [x] Avoid keeping all full-resolution sources in RAM. (Bounded by `sourceCacheBytes`.)
-- [ ] Handle eviction, reopening, I/O errors and inaccessible sources. (Eviction and error reporting exist; there is no reopen or retry policy.)
+- [ ] Handle eviction, reopening, I/O errors and inaccessible sources. (Eviction and error reporting exist; there is no reopen or retry policy. Truncated PNG input is checked by `tilefuse_decoder_probe`: `imread` returns empty, and the row reader fails after 95 of 192 rows. Inaccessible sources are covered by `testMissingSourceFailsCleanly`.)
 - [ ] Keep preview proxies separate from the originals. (No preview proxies exist yet.)
 - [x] Ensure export uses originals and never proxies. (There are no proxies; the export path reads only `sourceUri`.)
 
