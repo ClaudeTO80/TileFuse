@@ -34,7 +34,7 @@ OpenCV components required: `core`, `imgproc`, `imgcodecs`, `features2d`, `calib
 - For each tile, only the source region that can reach it is decoded-and-converted (bounding box of the inverse-mapped tile, with a 3 px margin). Non-overlapping layers are skipped.
 - Output is written in row bands of tile height. The largest buffer is one band (`width x tileSize x 4` bytes), not the full canvas.
 - `PngFileSink` writes RGBA PNG row by row through libpng. It writes to `<path>.partial` and renames only after a complete, successfully closed file. Cancellation and errors remove the partial file.
-- Decoded sources are kept in an LRU cache limited by `sourceCacheBytes` (default 256 MiB).
+- Memory: one `MemoryBudget` (see below) caps everything the renderer holds at the same time. The decoded-source cache gets the remainder.
 
 Measured on a synthetic 4000x3000 (12 MP) composition of four 2000x1500 layers, Linux, GCC 13.3, OpenCV 4.6.0:
 
@@ -49,9 +49,43 @@ Equivalence: `tilefuse_render_tests` compares tiled output with full-frame outpu
 
 Independent reference: the same tests also compare both renderers with a double-precision reference written in the test (no `cv::warpPerspective`). The reference mirrors OpenCV's 1/32 px sample quantisation (`INTER_BITS = 5`); without that mirror the rotated layers differ by about 5 LSB on high-contrast edges. With it, the difference is 0.5 LSB (rounding).
 
+## Memory budget (P1.5)
+
+`TiledRenderOptions::memory` is a `MemoryBudget` with three fields:
+
+- `totalBytes` (default 512 MiB): hard cap for the whole render.
+- `perTileBytes` (default 128 MiB): cap for the temporaries of one tile.
+- `sinkReserveBytes` (default 16 MiB): allowance for the encoder.
+
+`planTiledMemory` (`render/src/memory_budget.cpp`) splits the total into worst-case reservations, all computed before the output file is opened:
+
+| Part | Bound |
+|---|---|
+| Encoder | `sinkReserveBytes` |
+| Output band and its RGBA copy | `2 x outW x tileHeight x 4` |
+| Decode transient (raw image plus BGRA copy) | `2 x largest source (BGRA bytes)` |
+| Per-tile working set | `perTileBytes` |
+| Decoded-source cache | total minus the four parts above |
+
+The plan is infeasible, and the render fails with a diagnostic and creates no file, when:
+
+- the fixed parts exceed `totalBytes`;
+- the cache would be smaller than the largest decoded source;
+- the tile's float temporaries (`32 x processingArea + 36 x outputArea` bytes) exceed `perTileBytes`.
+
+During the render, each layer's source region is also checked: `tileFixed + 52 x regionArea` must fit in `perTileBytes`, otherwise the render stops and removes the partial output. The per-source admission check in the cache is a defensive invariant: the plan already guarantees that the cache can hold the largest source, so it cannot trigger through the public API.
+
+Overflowing estimates saturate instead of wrapping, so an absurd size is reported as infeasible.
+
+`TiledRenderResult::memory` returns the plan, and `peakSourceCacheBytes` returns the cache high-water mark. `tilefuse_tiled_bench tiled` prints the breakdown.
+
+On the 12 MP benchmark (tile 1024) the plan reserves 512 MB, but the source cache reaches only about 46 MB and peak RSS is 217 MB. The total is a ceiling, not the expected use.
+
+Not yet in the budget: pyramids and preview proxies. They do not exist yet and must be added to `planTiledMemory` when they are introduced (P5.3, P3.5).
+
 ## Remaining limits
 
-- **Decoder is full-image.** OpenCV `imread` decodes the whole source each time a source enters the cache. Region-based decoding is not implemented.
+- **Decoder is full-image.** OpenCV `imread` decodes the whole source each time a source enters the cache. Region-based decoding is not implemented; the decode transient is reserved in the budget.
 - **PNG only.** There is no progressive JPEG writer. `imwrite` on a full matrix is not streaming and must not be used for final export.
 - **Not exposed to Android.** The JNI bridge does not call the renderer yet. No `content://` handling.
 - **Halo is unused.** Filters that need neighbouring pixels are not implemented; the halo is carried in the plan only.

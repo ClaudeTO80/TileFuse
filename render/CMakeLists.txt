@@ -3,6 +3,7 @@ find_package(PNG REQUIRED)
 add_library(tilefuse_render
   src/opencv_renderer.cpp
   src/tile_renderer.cpp
+  src/memory_budget.cpp
   src/png_file_sink.cpp
   src/render_job.cpp)
 target_include_directories(tilefuse_render PUBLIC include)

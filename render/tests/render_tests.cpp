@@ -14,6 +14,7 @@
 #include <map>
 #include <vector>
 #include "tilefuse/geometry.hpp"
+#include "tilefuse/memory_budget.hpp"
 
 namespace fs = std::filesystem;
 using namespace tf;
@@ -553,6 +554,147 @@ void testGeometryAgainstReference() {
 
 } // namespace
 
+// P1.5: memory budget. The planner is checked against exact arithmetic; the renderer must refuse
+// infeasible budgets before creating any file, and must stay within the cache budget under eviction.
+void testPlannerAccountingIsExact() {
+    MemoryBudget b;
+    b.totalBytes = 100ull * 1024 * 1024;
+    b.perTileBytes = 16ull * 1024 * 1024;
+    b.sinkReserveBytes = 4ull * 1024 * 1024;
+    const std::uint64_t maxSource = 320ull * 240 * 4;
+    const MemoryPlan p = planTiledMemory(b, 1000, 64, 64ull * 1000, 64ull * 1000, maxSource);
+    CHECK(p.feasible);
+    CHECK(p.bandBytes == 2ull * 1000 * 64 * 4);
+    CHECK(p.decodeBytes == 2 * maxSource);
+    CHECK(p.sinkBytes + p.bandBytes + p.decodeBytes + p.tileBytes + p.sourceCacheBytes == b.totalBytes);
+    CHECK(p.sourceCacheBytes >= maxSource);
+}
+
+void testPlannerRejectsInfeasibleBudgets() {
+    const std::uint64_t maxSource = 320ull * 240 * 4;
+    MemoryBudget base;
+    base.totalBytes = 64ull * 1024 * 1024;
+    base.perTileBytes = 16ull * 1024 * 1024;
+    base.sinkReserveBytes = 0;
+
+    // Fixed needs above the total: rejected with a diagnostic naming the budget.
+    MemoryBudget tooSmall = base;
+    tooSmall.totalBytes = 8ull * 1024 * 1024;
+    const MemoryPlan a = planTiledMemory(tooSmall, 320, 64, 4096, 4096, maxSource);
+    CHECK(!a.feasible);
+    CHECK(a.diagnostic.find("Memory budget") != std::string::npos);
+
+    // Per-tile working memory above the per-tile budget (tile far too large for the cap).
+    const MemoryPlan b = planTiledMemory(base, 4096, 4096, 4096ull * 4096, 4096ull * 4096, maxSource);
+    CHECK(!b.feasible);
+    CHECK(b.diagnostic.find("per-tile budget") != std::string::npos);
+
+    // Overflowing estimates saturate and are rejected rather than wrapping to a small value.
+    const MemoryPlan c = planTiledMemory(base, 1 << 30, 1 << 30, ~0ull, ~0ull, maxSource);
+    CHECK(!c.feasible);
+
+    // Cache boundary: exactly one largest source fits; one byte less does not.
+    const MemoryPlan fit = planTiledMemory(base, 320, 64, 64 * 64, 64 * 64, maxSource);
+    CHECK(fit.feasible);
+    MemoryBudget minus = base;
+    minus.totalBytes = base.totalBytes - (fit.sourceCacheBytes - maxSource) - 1;
+    CHECK(!planTiledMemory(minus, 320, 64, 64 * 64, 64 * 64, maxSource).feasible);
+}
+
+// Renders to `out` and returns the result; the output is read back into `back` when it was written.
+TiledRenderResult renderTiledFile(const PanoramaProject& project, const TiledRenderOptions& to,
+                                  const fs::path& out, cv::Mat& back) {
+    PngFileSink sink(out.string());
+    const TiledRenderResult r = TileRenderer{}.render(project, sink, to);
+    if (r.success) back = cv::imread(out.string(), cv::IMREAD_UNCHANGED);
+    return r;
+}
+
+void testInfeasibleBudgetCreatesNoOutput() {
+    const PanoramaProject project = makeScenario();
+    const fs::path out = g_dir / "budget_rejected.png";
+
+    TiledRenderOptions tight;
+    tight.tileSize = 64;
+    tight.memory.totalBytes = 8ull * 1024 * 1024;
+    tight.memory.perTileBytes = 16ull * 1024 * 1024;
+    tight.memory.sinkReserveBytes = 0;
+    cv::Mat unused;
+    const TiledRenderResult a = renderTiledFile(project, tight, out, unused);
+    CHECK(!a.success);
+    CHECK(a.diagnostic.find("Memory budget") != std::string::npos);
+    CHECK(!a.memory.feasible);
+    CHECK(!fileExists(out));
+    CHECK(!fileExists(out.string() + ".partial"));
+
+    // Tile far larger than the per-tile budget allows: rejected before the sink opens.
+    TiledRenderOptions bigTile;
+    bigTile.tileSize = 2048;
+    bigTile.memory.perTileBytes = 1ull * 1024 * 1024;
+    const TiledRenderResult b = renderTiledFile(project, bigTile, out, unused);
+    CHECK(!b.success);
+    CHECK(b.diagnostic.find("per-tile budget") != std::string::npos);
+    CHECK(!fileExists(out));
+    CHECK(!fileExists(out.string() + ".partial"));
+}
+
+void testSourceCacheBoundary() {
+    // Single 320x240 layer: the largest source is 307200 bytes of BGRA8.
+    PanoramaProject project;
+    project.id = "cache-boundary";
+    project.images.push_back(layer("a", (g_dir / "texA.png").string(), 320, 240, 0, 0, 0));
+    const std::uint64_t source = 320ull * 240 * 4;
+    TiledRenderOptions probe;
+    probe.tileSize = 64;
+    cv::Mat back;
+    const fs::path out = g_dir / "cache_boundary.png";
+    const TiledRenderResult ok = renderTiledFile(project, probe, out, back);
+    CHECK(ok.success);
+    if (!ok.success) return;
+
+    // Fixed parts are the same for any cache size; derive the total that leaves exactly `cache` bytes.
+    const MemoryPlan fixed = ok.memory;
+    const std::uint64_t fixedSum = fixed.sinkBytes + fixed.bandBytes + fixed.decodeBytes + fixed.tileBytes;
+
+    TiledRenderOptions exact = probe;
+    exact.memory.totalBytes = fixedSum + source;          // cache == largest source: accepted
+    cv::Mat exactOut;
+    CHECK(renderTiledFile(project, exact, g_dir / "cache_exact.png", exactOut).success);
+
+    TiledRenderOptions shortBy = probe;
+    shortBy.memory.totalBytes = fixedSum + source - 1;    // cache one byte short: rejected
+    cv::Mat shortOut;
+    const TiledRenderResult rejected = renderTiledFile(project, shortBy, g_dir / "cache_short.png", shortOut);
+    CHECK(!rejected.success);
+    CHECK(rejected.diagnostic.find("Source cache") != std::string::npos);
+    CHECK(!fileExists(g_dir / "cache_short.png"));
+}
+
+void testEvictionStaysWithinBudgetAndKeepsPixels() {
+    // makeScenario() uses texA twice and texB once. A cache holding only the largest source
+    // (texA, 307200 bytes) cannot keep texA and texB together, so eviction must run.
+    const PanoramaProject project = makeScenario();
+    cv::Mat unlimited;
+    const TiledRenderResult ref = renderTiledFile(project, TiledRenderOptions{}, g_dir / "evict_ref.png", unlimited);
+    CHECK(ref.success);
+    if (!ref.success) return;
+
+    const MemoryPlan& p = ref.memory;
+    const std::uint64_t fixedSum = p.sinkBytes + p.bandBytes + p.decodeBytes + p.tileBytes;
+    const std::uint64_t largest = 320ull * 240 * 4;
+    TiledRenderOptions tight;
+    tight.memory.totalBytes = fixedSum + largest;
+    cv::Mat tightOut;
+    const TiledRenderResult r = renderTiledFile(project, tight, g_dir / "evict_tight.png", tightOut);
+    CHECK(r.success);
+    if (!r.success) { std::cerr << "  diagnostic: " << r.diagnostic << "\n"; return; }
+    CHECK(r.memory.sourceCacheBytes == largest);
+    CHECK(r.peakSourceCacheBytes <= r.memory.sourceCacheBytes);
+    CHECK(r.peakSourceCacheBytes >= largest);
+    long above = 0;
+    CHECK(maxDiff(unlimited, tightOut, above) == 0);
+}
+
 int main() {
     g_dir = fs::temp_directory_path() / "tf_render_tests";
     std::error_code ec;
@@ -576,6 +718,13 @@ int main() {
     testZOrderDecidesOverlap();
     testNegativeOffsetsAndTileBorders();
     testGeometryAgainstReference();
+
+    // P1.5: memory budget.
+    testPlannerAccountingIsExact();
+    testPlannerRejectsInfeasibleBudgets();
+    testInfeasibleBudgetCreatesNoOutput();
+    testSourceCacheBoundary();
+    testEvictionStaysWithinBudgetAndKeepsPixels();
 
     fs::remove_all(g_dir, ec);
     if (g_failures) { std::cerr << g_failures << " check(s) failed\n"; return 1; }

@@ -43,6 +43,7 @@ set_target_properties(tilefuse_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_library(tilefuse_render STATIC
     ${TF_ROOT}/render/src/opencv_renderer.cpp
     ${TF_ROOT}/render/src/tile_renderer.cpp
+    ${TF_ROOT}/render/src/memory_budget.cpp
     ${TF_ROOT}/render/src/png_file_sink.cpp
     ${TF_ROOT}/render/src/render_job.cpp)
 target_include_directories(tilefuse_render PUBLIC ${TF_ROOT}/render/include)
