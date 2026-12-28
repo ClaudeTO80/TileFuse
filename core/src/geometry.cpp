@@ -27,10 +27,12 @@ std::optional<CanvasBounds> calculateCanvasBounds(const std::vector<PanoramaImag
     bool found = false;
     for (const auto& image : images) {
         if (!image.visible || !isValidImage(image)) continue;
-        const double x0 = image.crop.left * image.sourceSize.width;
-        const double y0 = image.crop.top * image.sourceSize.height;
-        const double x1 = image.crop.right * image.sourceSize.width;
-        const double y1 = image.crop.bottom * image.sourceSize.height;
+        // Pixel-aligned crop edges: the same floor/ceil rule that selects the pixels in the renderers,
+        // so the canvas origin coincides with the first kept pixel even for fractional crop edges.
+        const double x0 = std::floor(image.crop.left * image.sourceSize.width);
+        const double y0 = std::floor(image.crop.top * image.sourceSize.height);
+        const double x1 = std::ceil(image.crop.right * image.sourceSize.width);
+        const double y1 = std::ceil(image.crop.bottom * image.sourceSize.height);
         const auto transform = effectiveTransformMatrix(image);
         const Vec2 corners[] = {{x0,y0},{x1,y0},{x1,y1},{x0,y1}};
         for (const auto corner : corners) {

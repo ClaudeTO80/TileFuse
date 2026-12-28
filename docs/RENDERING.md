@@ -7,6 +7,7 @@
 - Preview: longest output edge is capped at `previewMaxDimension` (default 2048 px); it never upscales.
 - Final: scale is exactly 1.0 and each image is decoded from its original `sourceUri`.
 - Output: BGRA8. Transparent background is the default; `RenderOptions::background` accepts BGRA values in the 0..255 range.
+- Layer crop: normalized crop edges are snapped to whole pixels with floor (left, top) and ceil (right, bottom). The canvas bounds use the same snapped edges, so a fractional crop edge never shifts the content by a sub-pixel amount.
 - Final crop: `PanoramaProject::finalCrop` is normalized to the computed composition bounds and applied after compositing.
 - Safety: `maxOutputPixels` defaults to 12 MP. The current float accumulation uses materially more memory than the final 4-byte-per-pixel output, so this limit must not be increased casually.
 
@@ -45,6 +46,8 @@ Measured on a synthetic 4000x3000 (12 MP) composition of four 2000x1500 layers, 
 The 217 MB includes the decoded sources (about 48 MB here) and the process baseline (about 41 MB). The tiled figure still grows with the number of distinct sources, up to the cache budget.
 
 Equivalence: `tilefuse_render_tests` compares tiled output with full-frame output for tile sizes 7, 64, 100 and 1024, with and without halo, on a scenario with rotation, scale, crop, homography, opacity, z-order and final crop. Measured maximum difference is 0 LSB; the test accepts up to 1 LSB.
+
+Independent reference: the same tests also compare both renderers with a double-precision reference written in the test (no `cv::warpPerspective`). The reference mirrors OpenCV's 1/32 px sample quantisation (`INTER_BITS = 5`); without that mirror the rotated layers differ by about 5 LSB on high-contrast edges. With it, the difference is 0.5 LSB (rounding).
 
 ## Remaining limits
 

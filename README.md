@@ -19,7 +19,9 @@ What is implemented and verified:
   preview, with a 12 MP safety limit on output.
 - **Tiled renderer (OpenCV + libpng):** renders in tiles, decodes each source once under a byte
   budget, and streams PNG rows to disk. On a 12 MP test composition the peak RSS fell from
-  953 MB (full-frame) to 217 MB (tiled). Output matches the full-frame renderer within 1 LSB.
+  953 MB (full-frame) to 217 MB (tiled). Output matches the full-frame renderer within 1 LSB, and both
+  agree with an independent reference renderer within 0.5 LSB on rotated, scaled, homography and
+  negative-offset layers.
 - **Automatic registration (OpenCV):** ORB features, ratio test, RANSAC affine or homography.
 - **JNI bridge:** version, project validation, and render jobs with progress, cancellation and
   diagnostics. Exercised from a real JVM on the host.
