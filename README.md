@@ -22,7 +22,9 @@ What is implemented and verified:
   encoder; a budget that cannot be met fails before any output file is created. On a 12 MP test composition the peak RSS fell from
   953 MB (full-frame) to 217 MB (tiled). Output matches the full-frame renderer within 1 LSB, and both
   agree with an independent reference renderer within 0.5 LSB on rotated, scaled, homography and
-  negative-offset layers.
+  negative-offset layers. Sources are decoded whole (full-image policy); region decoding is not
+  implemented. `tilefuse_decoder_probe` checks which partial-access paths work in this build
+  (row-by-row PNG, truncated input, reduced JPEG, TIFF pages); see `docs/RENDERING.md`.
 - **Automatic registration (OpenCV):** ORB features, ratio test, RANSAC affine or homography.
 - **JNI bridge:** version, project validation, and render jobs with progress, cancellation and
   diagnostics. Exercised from a real JVM on the host.

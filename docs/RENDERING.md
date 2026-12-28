@@ -31,7 +31,7 @@ OpenCV components required: `core`, `imgproc`, `imgcodecs`, `features2d`, `calib
 `TileRenderer` renders a project in output tiles and streams finished rows to an `OutputSink`. It reuses the full-frame rules through `render/src/render_common.hpp` (crop, transform, premultiplied compositing, un-premultiply), so both paths share one definition.
 
 - Tiles come from `makeTilePlan`: non-overlapping output rectangles plus an optional halo for future filters.
-- For each tile, only the source region that can reach it is decoded-and-converted (bounding box of the inverse-mapped tile, with a 3 px margin). Non-overlapping layers are skipped.
+- Each source is decoded whole once per cache residency and converted to BGRA8. For each tile, only the sub-rectangle of that cached source that can reach the tile is sampled (bounding box of the inverse-mapped tile, with a 3 px margin). Non-overlapping layers are skipped.
 - Output is written in row bands of tile height. The largest buffer is one band (`width x tileSize x 4` bytes), not the full canvas.
 - `PngFileSink` writes RGBA PNG row by row through libpng. It writes to `<path>.partial` and renames only after a complete, successfully closed file. Cancellation and errors remove the partial file.
 - Memory: one `MemoryBudget` (see below) caps everything the renderer holds at the same time. The decoded-source cache gets the remainder.
@@ -83,9 +83,30 @@ On the 12 MP benchmark (tile 1024) the plan reserves 512 MB, but the source cach
 
 Not yet in the budget: pyramids and preview proxies. They do not exist yet and must be added to `planTiledMemory` when they are introduced (P5.3, P3.5).
 
+## Decode policy (P1.3)
+
+Decision for 0.6.0: **full image**. Each source is decoded whole by `cv::imread` when it enters the cache. This is the only policy the renderer implements. The other three options are recorded here for the next step.
+
+| Policy | Status | Evidence |
+|---|---|---|
+| Full image (`cv::imread`) | Implemented; used by both renderers | Every render test; `tilefuse_decoder_probe` checks that `imread` returns the complete image or nothing |
+| Scanline (row by row) | Available for non-interlaced 8-bit RGBA PNG through libpng; not used by the renderer | `tilefuse_decoder_probe`: rows read in chunks of 7 match the whole decode exactly; reading 50 rows and stopping is safe |
+| Region (crop decode) | Not available. OpenCV 4.6 has no region API, and libjpeg crop-decode is not linked | Not verified for any format |
+| Tile | Not implemented | — |
+
+Notes on the verified paths:
+
+- **Scanline PNG does not skip work.** libpng must decompress rows in order, so reaching row *k* costs the decode of rows 0 to *k*. The saving is in memory: one row plus libpng's window, not the full BGRA copy. This has not been measured for memory or time.
+- **Truncated input fails in both paths.** A PNG cut to half its size makes `cv::imread` return an empty image. The row reader returned 95 of 192 rows before reporting an error.
+- **Reduced JPEG decode** (`IMREAD_REDUCED_COLOR_2`) returns ceil(w/2) x ceil(h/2) for odd sizes. It lowers the decoded size but is not region access.
+- **Multi-page TIFF** pages can be read on their own with `cv::imreadmulti`. This is page-level access, not region access. It is verified only for this build's TIFF codec.
+- **Not verified:** interlaced PNG, 16-bit PNG, JPEG crop-decode, other formats (WebP, BMP, HEIF). A decoder is not treated as region-capable until a probe demonstrates it.
+
+Changing the policy to scanline or region requires a budget change (the decode transient of `planTiledMemory`) and a new equivalence test against the whole-image path.
+
 ## Remaining limits
 
-- **Decoder is full-image.** OpenCV `imread` decodes the whole source each time a source enters the cache. Region-based decoding is not implemented; the decode transient is reserved in the budget.
+- **Decoder is full-image.** OpenCV `imread` decodes the whole source each time a source enters the cache. Region-based decoding is not implemented; the decode transient is reserved in the budget. See "Decode policy" above.
 - **PNG only.** There is no progressive JPEG writer. `imwrite` on a full matrix is not streaming and must not be used for final export.
 - **Not exposed to Android.** The JNI bridge does not call the renderer yet. No `content://` handling.
 - **Halo is unused.** Filters that need neighbouring pixels are not implemented; the halo is carried in the plan only.
